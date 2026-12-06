@@ -12,6 +12,7 @@ commands, or moved skill-reference paths.
 
 ### Added
 
+- **Missing creative assets are flagged from data (#138).** `/apple:growth` (including `--portfolio`) scores P5.3, the product page header and search results visuals shown on iOS 27+, from asc-metadata-mcp's read-only `get_creative_assets` instead of asking. `/apple:screenshots` adds the header (21:9) and search results (3:2) assets to the plan when they are missing, and `/apple:ship` adds a one-line suggestion (never a blocker). With an older MCP that lacks the tool, behaviour is unchanged.
 - **Blind second opinion on high-stakes plans (#117).** For the few tasks that are expensive to undo (tagged `model="opus"` or touching a `CRITICAL.md` path, at most 2 per phase), `/apple:plan` now writes the options it weighed (chosen, and rejected with why) and spawns one Opus agent that works out its own approach **before** reading the plan's, then answers: same / different but fine / the plan's choice is worse because …. Agreement is one line in PLAN.md. Only a real disagreement reaches you: one question before the build, both approaches side by side. Under `/apple:autonomous` the run pauses on it before building that phase (not skipped by `--yes`); `/apple:build` asks about any left unsettled. MODEL-TIERS documents the extra run; the review guide shows the result.
 - **Test speed tracked every phase** (#114). `verify` runs the suite
   through the new tested script `test-times.sh`, which records the time and
