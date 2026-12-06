@@ -1,7 +1,7 @@
 ---
 description: Audit an app's growth machinery against the 54-item P0–P9 playbook — score every lever from ASC + codebase evidence, write a .planning/GROWTH.md scorecard, and route every gap to the command that fixes it. Read-only on App Store Connect.
 argument-hint: "[app-name-or-appId] [P0–P9] — defaults to the current .planning project, full audit; a phase (P1, or P1-P3) scopes the run; --new for pre-launch planning; --portfolio to triage all apps"
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Skill, mcp__asc-metadata__list_apps, mcp__asc-metadata__get_metadata, mcp__asc-metadata__list_locales, mcp__asc-metadata__get_app_pricing, mcp__asc-metadata__list_price_points, mcp__asc-metadata__get_availability, mcp__asc-metadata__list_iap, mcp__asc-metadata__list_subscription_groups, mcp__asc-metadata__list_subscriptions, mcp__asc-metadata__list_app_events, mcp__asc-metadata__list_experiments, mcp__asc-metadata__list_custom_pages, mcp__asc-metadata__get_analytics_report, mcp__asc-metadata__get_sales_report, mcp__asc-metadata__list_reviews
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Skill, mcp__asc-metadata__list_apps, mcp__asc-metadata__get_metadata, mcp__asc-metadata__list_locales, mcp__asc-metadata__get_app_pricing, mcp__asc-metadata__list_price_points, mcp__asc-metadata__get_availability, mcp__asc-metadata__list_iap, mcp__asc-metadata__list_subscription_groups, mcp__asc-metadata__list_subscriptions, mcp__asc-metadata__list_app_events, mcp__asc-metadata__list_experiments, mcp__asc-metadata__list_custom_pages, mcp__asc-metadata__get_creative_assets, mcp__asc-metadata__get_analytics_report, mcp__asc-metadata__get_sales_report, mcp__asc-metadata__list_reviews
 ---
 
 # Growth — is the machinery installed?
@@ -60,9 +60,10 @@ the two checklists carry all 54 item rules. The scorecard schema is `~/.claude/s
 Per `detection-playbook.md`, in this order, never interleaved with scoring (scoped runs subset
 every batch to the rows feeding the in-scope items — fewer calls, fewer questions):
 
-- **MCP batch** (read-only, ~14 calls): metadata, locales, pricing + price points, availability,
-  IAPs, subscription groups/subs, events, PPO experiments, custom product pages, analytics,
-  sales, reviews.
+- **MCP batch** (read-only, ~15 calls): metadata, locales, pricing + price points, availability,
+  IAPs, subscription groups/subs, events, PPO experiments, custom product pages, creative assets
+  (product page header + search results, `get_creative_assets`), analytics, sales, reviews.
+  An older MCP without `get_creative_assets` → P5.3 joins the manual question batch.
 - **Codebase grep batch**: requestReview call sites, alternate icons, App Intents/Spotlight,
   widgets/Live Activities/notifications, onboarding, external-purchase entitlement, paywall,
   localization dirs, platform targets, ASC automation, new-OS API adoption.

@@ -1,6 +1,6 @@
 ---
 description: Plan and automate App Store screenshot capture
-allowed-tools: Read, Write, Edit, Bash, Glob, AskUserQuestion
+allowed-tools: Read, Write, Edit, Bash, Glob, AskUserQuestion, mcp__asc-metadata__get_creative_assets
 ---
 
 # App Store Screenshots
@@ -59,6 +59,12 @@ App Preview Video? Yes/No
 ```
 
 ## Step 3: Plan Screenshot Sequence
+
+**Creative assets check (live iOS/iPadOS apps):** call `get_creative_assets` for the app. If `status`
+is `none` or `partial`, add the product page header (21:9) and search results (3:2) assets to the
+plan, following the screenshot-planner skill's "Creative Assets" section: one readable claim at
+search-result size (not a shrunk screenshot), no pricing or unverifiable claims (Guideline 2.3.14).
+Pre-launch app or tool unavailable → plan them from the skill alone.
 
 Using the 5-Screenshot Framework from the skill:
 

@@ -1,7 +1,7 @@
 ---
 description: One-command final mile — push metadata, upload screenshots + build, set IAP price, category & URLs, and submit for review (dry-run/gated). Turns a completed build into a live App Store submission.
 argument-hint: "[version] (defaults to MARKETING_VERSION; --testflight to stop at TestFlight)"
-allowed-tools: Read, Write, Bash, AskUserQuestion, Skill, mcp__asc-metadata__get_metadata, mcp__asc-metadata__create_version, mcp__asc-metadata__update_whats_new, mcp__asc-metadata__create_phased_release, mcp__asc-metadata__get_iap, mcp__asc-metadata__list_price_points, mcp__asc-metadata__get_age_rating, mcp__asc-metadata__get_availability
+allowed-tools: Read, Write, Bash, AskUserQuestion, Skill, mcp__asc-metadata__get_metadata, mcp__asc-metadata__create_version, mcp__asc-metadata__update_whats_new, mcp__asc-metadata__create_phased_release, mcp__asc-metadata__get_iap, mcp__asc-metadata__list_price_points, mcp__asc-metadata__get_age_rating, mcp__asc-metadata__get_availability, mcp__asc-metadata__get_creative_assets
 model: sonnet
 ---
 
@@ -72,6 +72,11 @@ asset specs (sizes/frame counts) ASC requires.
   (preview → confirm). Fallback: `fastlane deliver` / paste manually.
 - Upload `.planning/screenshots/**` + any preview video (`fastlane deliver` / `asc screenshots upload`).
   Confirm the frame count/sizes match ASC requirements.
+- **Creative assets (suggestion, never a blocker):** `get_creative_assets`. If `status` is `none` or
+  `partial`, add one line to the completion message: "No product page header / search results asset
+  (iOS 27+): plan one with `/apple:screenshots`". Approved assets can be placed on the live version
+  later without a new submission, so this never holds up the release. Skip silently if the tool is
+  unavailable.
 
 ## Step 4: Pricing + IAP
 
