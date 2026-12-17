@@ -435,6 +435,7 @@ SwiftShip's "memory" lives in a `.planning/` folder inside *your* project. You c
 ├── DEBT.md           # The app's own debt + trend (from /apple:debt)
 ├── VERIFICATION.md   # "Does it work?" results
 ├── REVIEW-GUIDE.md   # One plain page per phase: what changed + what only you decide (verify)
+├── flows.tsv         # UI test for each user flow, all phases (walkthrough; rerun by verify)
 ├── test-times.tsv    # Test-suite time per phase; test-slowest.tsv = slowest tests (verify)
 ├── REVIEW.md         # Quality findings
 ├── SECURITY.md       # Security audit

@@ -57,6 +57,13 @@ Follow the skill. In short:
    ```
    Export the per-step screenshots (`xcrun xcresulttool export attachments …`; adapt the subcommand to the installed Xcode) into `.planning/walkthrough/<flowId>/`, then **Read them in order** to confirm each step lands where the flow says.
 
+   **Record the flow test** in `.planning/flows.tsv`, so `/apple:verify` reruns it in every later phase. One row per flow, tab-separated; create the file with the header if it's missing:
+   ```
+   phase	flow	goal	test
+   1	F1	Save a note and reopen it	AppUITests/NoteFlowTests/testF1SaveNote
+   ```
+   `test` is `Target/Class/method`, as `-only-testing` takes it. Flow ids restart each phase, so name the test for its flow and keep the phase column right. Walking a flow again updates its row; never drop rows from earlier phases. Add the row only once the test passes, and commit the file with the test.
+
 3. **Layer 3 — human discoverability checklist.** For the 2–4 flows that matter, emit a tap-script the user runs and rates (was each action findable? where did you hesitate?). This is the only layer that catches "how do I even do X" — a UI test taps hidden controls and passes.
 
 ## Output: `.planning/WALKTHROUGH.md`
@@ -77,6 +84,7 @@ Run **per flow-slice, not per-phase** — right after building a create→edit�
 🚶 Walkthrough complete!
 
 Created: .planning/WALKTHROUGH.md  (+ screenshots in .planning/walkthrough/)
+Recorded: [N] flow tests in .planning/flows.tsv — /apple:verify reruns them every phase
 
 Layer 1 (nav graph):   🔴 [N] dead-ends / no-edit-paths
 Layer 2 (driven):      ✅ [N] flows reach their targets / ❌ [N] failed
