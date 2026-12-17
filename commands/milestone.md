@@ -40,6 +40,7 @@ Read: .planning/REVIEW.md (if exists)
 - [ ] /apple:review passed
 - [ ] TestFlight feedback addressed
 - [ ] App Store submission complete (or ready)
+- [ ] Saved data has a sample: `old-data.sh changed [last tag]` lists a tested `SAMPLE` for this version, or no `STORED` change since the newest one (apps that save data; how: `~/.claude/swiftship-templates/_conventions/OLD-DATA.md`)
 
 ### Outstanding Issues
 [List any unresolved items from REVIEW.md or VERIFICATION.md]

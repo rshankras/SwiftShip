@@ -302,6 +302,13 @@ lost, user told what happened), record it with `source="assumed"`, and the
 run's next checkpoint lists the assumptions for a person to confirm.
 
 **3. Write the criteria.** Rules:
+
+- **Existing data survives.** A task that changes a saved type (a `@Model`,
+  a type stored inside one, or a Codable file) in an app that already has a
+  release gets a criterion for it: "Given data saved by version [last
+  release], when the app opens after the update, then [every record and value]
+  is still there", with a test proof in `OldDataTests`
+  (`~/.claude/swiftship-templates/_conventions/OLD-DATA.md`).
 - **Checkable from outside.** On screen for app screens; through the public
   functions for a Swift package (`Packages/*` or a local package in the
   project). Never "the cache is updated" or "the view model holds X".

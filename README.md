@@ -495,7 +495,7 @@ SwiftShip/
 ├── commands/              # 55 workflow commands (the /apple:* you type — the plugin name "apple" supplies the prefix)
 ├── agents/                # 6 specialist agents
 ├── templates/             # planning-file templates copied into your project
-│   ├── _conventions/      # shared rules (tool-handoff, usage-log, model-tiers, agent-vendoring, plain-output)
+│   ├── _conventions/      # shared rules (tool-handoff, usage-log, model-tiers, agent-vendoring, plain-output, old-data)
 │   └── _scripts/          # shell scripts commands run, for answers that must be the same every time
 ├── hooks/                 # optional usage-log hook (opt-in, local-only)
 ├── scripts/               # validate.sh — static repo checks + tests for the shared scripts (CI runs on every PR)

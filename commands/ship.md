@@ -96,6 +96,16 @@ asset specs (sizes/frame counts) ASC requires.
   (`fastlane pilot` / Transporter / `asc builds upload`); wait for processing.
 - Complete Export Compliance (standard crypto → likely exempt; confirm).
 
+### Save a sample of this version's data
+
+For an app that saves data with SwiftData or Codable files: save a small
+made-up sample written by exactly the code you just uploaded, so later
+versions can prove they still open it. Follow
+`~/.claude/swiftship-templates/_conventions/OLD-DATA.md`; commit the sample and
+its test. Skip it when `old-data.sh changed [tag of the newest sample]` shows
+no `STORED` line: the older sample covers this version too. This never holds
+up the release; if it fails, list it as open in the output.
+
 ## Step 7: Submit (gated)
 
 - `--testflight`: assign the build to internal/external groups + "What to Test"; stop here.

@@ -222,6 +222,7 @@ Some commands can act directly on an external service (push App Store metadata v
 - `design-compare.sh` (`verify`)
 - `folder-imports.sh` (`map`): which frameworks each folder uses, for suggesting folder rules (#116)
 - `test-times.sh` (`verify`): times the suite, appends `.planning/test-times.tsv`, keeps the slowest tests for `debt tests`, warns (never fails) on a >25% / ≥5 s slowdown or a test over 10 s (#114)
+- `old-data.sh` (`verify`, `ship`, `milestone`): which saved types changed since a commit and whether a sample of the last release's data is tested; packs a SwiftData store into one sample file (#147, convention: `templates/_conventions/OLD-DATA.md`)
 - `usage-log.sh` (all workflow commands, `usage`): writes every outcome line to the local usage log, and `--quality` reports the numbers per phase (#148)
 - `test-weakening.sh` (`verify`, `review`): existing tests that were removed, skipped or check less than before, plus re-recorded snapshots and lowered baselines; facts only, the command decides (#146)
 - `never-wired.sh` (`verify`, `review`): new types, functions and properties that nothing in the app uses, matched by name; stays silent when unsure (#128)
