@@ -10,6 +10,18 @@ commands, or moved skill-reference paths.
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-17
+
+Proof milestone: `/apple:verify` now checks what a green test run hides. It
+plants bugs, reruns flows from earlier phases, and catches unused code,
+weakened tests and updates that would lose existing users' data. The checks
+run in small tested scripts instead of relying on an agent's word. Two new
+commands (`design-system`, `debt`), checkable acceptance criteria, and a
+one-page plain-English review guide per phase.
+
+Nothing breaks in existing projects: plans without criteria, and projects
+without recorded flows or data samples, work as before.
+
 ### Added
 
 - **Old data is opened with the new build (#147).** Tests start empty, so they can't notice an update that crashes or loses data for existing users. The new `OLD-DATA.md` convention keeps a small made-up sample of the data each release saves, and a test that opens it with today's code and checks every value. The new tested script `old-data.sh` says which saved types changed (including structs stored inside a model) and whether a sample covers them. `/apple:verify` fails the phase when old data doesn't open, `/apple:plan` adds a criterion, and `/apple:ship` saves the sample. SwiftData and Codable files for now.
@@ -89,6 +101,8 @@ commands, or moved skill-reference paths.
   using a fake `swiftlint`, and `validate.sh` runs it in CI. Each test was
   checked against a planted bug. `baseline-refresh.sh` now restores the old
   baseline itself when an existing rule grows (exit 3).
+- **`validate.sh` checks the README's command tables.** Three commands had
+  never been listed there: `accessibility`, `juice` and `design-system`.
 - **`validate.sh` parses frontmatter as real YAML** (#109), via Ruby's
   parser (`scripts/check-frontmatter.sh`). A block that doesn't parse, or an
   `argument-hint` that reads as a list rather than text, now fails locally,
@@ -436,6 +450,14 @@ commands, or moved skill-reference paths.
     Attention** and prioritizes `/apple:verify` over planning ahead.
   - Canonical flows in CLAUDE.md and the README quick start now include
     `verify`. Older projects without the table are unaffected.
+
+### Compatibility
+
+- Tested against claude-code-apple-skills `main` @ `b0ae414` (2026-12-06,
+  "detect P5.3 creative assets via get_creative_assets").
+- The newest steps in `verify`, `review`, `plan` and `ship` (#68, #128, #146,
+  #147, #148) have tested scripts, but haven't had a full run in a real app
+  yet (#82).
 
 ## [2.1.0] — 2026-07-18
 
@@ -896,7 +918,8 @@ stable channel.
   which includes the `macos/*/SKILL.md` case fix required on case-sensitive
   filesystems (claude-code-apple-skills#15)
 
-[Unreleased]: https://github.com/rshankras/SwiftShip/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/rshankras/SwiftShip/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/rshankras/SwiftShip/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/rshankras/SwiftShip/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/rshankras/SwiftShip/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/rshankras/SwiftShip/compare/v1.0.0...v1.1.0
