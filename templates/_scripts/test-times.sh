@@ -14,8 +14,9 @@
 #   - the suite took over 25% longer than the previous row, and at least
 #     5 seconds longer (so 2 s → 3 s isn't news)
 #   - any single test took over 10 seconds
-# Reads XCTest ("Test Case '…' passed (1.2 seconds)") and Swift Testing
-# ("✔ Test name() passed after 1.2 seconds") result lines.
+# Reads XCTest ("Test Case '…' passed (1.2 seconds)"), Swift Testing
+# ("✔ Test name() passed after 1.2 seconds") and Xcode's parallel-run lines
+# ("Test case 'Suite/name()' passed on 'Clone 1 of …' (1.2 seconds)").
 set -u
 [ $# -ge 3 ] || { echo "usage: test-times.sh <phase> [--log FILE] -- TEST-COMMAND..." >&2; exit 2; }
 phase="$1"; shift
@@ -39,7 +40,8 @@ tail -30 "$log"
 # One line per test: seconds <TAB> name
 per=$(perl -ne '
   if (/Test Case \x27-?\[?([^\x27]*?)\]?\x27 (?:passed|failed) \(([0-9.]+) seconds\)/) { my ($n, $t) = ($1, $2); $n =~ s/ /\//; print "$t\t$n\n"; next }
-  if (/(?:^|\s)Test (?!run with)(.+?) (?:passed|failed) after ([0-9.]+) seconds/) { print "$2\t$1\n" }
+  if (/Test case \x27(.+?)\x27 (?:passed|failed) on \x27.*\x27 \(([0-9.]+) seconds\)/) { print "$2\t$1\n"; next }
+  if (/(?:^|\W)Test (?!run with|case passing)(\S.*?) (?:passed|failed) after ([0-9.]+) seconds/) { print "$2\t$1\n" }
 ' "$log" | sort -t$'\t' -k1,1rn)
 count=$(printf '%s' "$per" | grep -c . )
 

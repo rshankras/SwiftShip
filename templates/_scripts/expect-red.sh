@@ -15,9 +15,10 @@
 # Run from the project root. The copy is removed afterwards, whatever happens.
 #
 # Prints one line and exits:
-#   0 RED        tests failed: good, they notice
-#   1 GREEN      tests passed: they check nothing here
-#   2 SETUP      couldn't run: not a repo, patch didn't apply, no tests ran
+#   0 RED        a test failed: good, they notice
+#   1 GREEN      tests ran and passed: they check nothing here
+#   2 SETUP      proves nothing: not a repo, patch didn't apply, no tests ran,
+#                no simulator, or the build broke for another reason
 #   3 NO-BUILD   code didn't compile (fine for a brand-new type in build;
 #                a planted bug must compile, so pick another in verify)
 set -u
@@ -67,12 +68,48 @@ done
 ( cd "$wt" && "$@" ) > "$log" 2>&1
 code=$?
 
+# Xcode and Swift runs: an exit code alone proves nothing. A missing simulator, a
+# hung runner or a broken package also exits non-zero, and a mistyped test name
+# runs 0 tests and succeeds. So RED needs a test that failed, GREEN one that passed.
+swiftrun=0
+case " $* " in *xcodebuild*|*"swift test"*) swiftrun=1 ;; esac
+grep -qE "^\*\* (TEST|BUILD) |^xcodebuild: error|^Testing (started|failed)|^[[:space:]]*Executed [0-9]+ test|Test run with [0-9]+ test|No matching test cases" "$log" && swiftrun=1
+[ "$buildcheck" = 1 ] || swiftrun=0
+
+if [ "$swiftrun" = 1 ]; then
+  # Result lines: XCTest "Test Case '-[A b]' passed (", Xcode's parallel runs
+  # "Test case 'A/b()' passed on '…' (", Swift Testing "✔ Test b() passed after".
+  # Not results: suites, "Test run with …", "Test case passing 1 argument …".
+  # "Executed 0 tests" is ignored: Xcode prints it for the empty XCTest half of
+  # every Swift Testing run.
+  counts=$(perl -ne '
+    if (/Test [Cc]ase \x27.+\x27 (passed|failed) (?:on \x27.*\x27 )?\(/
+        or /(?:^|\W)Test (?!run with|case passing)\S.* (passed|failed) after [0-9.]+ seconds/) { $n{$1}++ }
+    elsif (/: error: -\[\S+ \S+\] : /) { $n{failed}++ }
+    elsif (/Test [Cc]ase \x27.+\x27 started|◇ Test (?!run started|case passing)\S.* started/) { $started++ }
+    elsif (/Fatal error: |Restarting after unexpected exit|Test crashed with signal|unexpected signal code/) { $crash++ }
+    END { printf "%d %d %d", $n{passed}//0, $n{failed}//0, ($started && $crash) ? 1 : 0 }
+  ' "$log")
+  read -r passed failed crashed <<EOF
+$counts
+EOF
+  if [ "$code" -ne 0 ] && [ $((failed + crashed)) -gt 0 ]; then echo "RED (log: $log)"; exit 0; fi
+  if [ "$code" -eq 0 ] && [ "$passed" -gt 0 ]; then echo "GREEN (log: $log)"; exit 1; fi
+fi
+
 # A compiler error has file:line:column; a failed XCTest assertion has only file:line.
-if [ "$buildcheck" = 1 ] && grep -qE '\*\* BUILD FAILED \*\*|\.swift:[0-9]+:[0-9]+: error:|error: compile command failed' "$log"; then
+if [ "$buildcheck" = 1 ] && grep -qE '\.swift:[0-9]+:[0-9]+: error:|error: compile command failed|Undefined symbols? for architecture' "$log"; then
   echo "NO-BUILD (log: $log)"; exit 3
 fi
-if grep -qE 'Executed 0 tests|0 tests in 0 suites|No matching test cases' "$log"; then
-  echo "SETUP: no tests ran; check the test names (log: $log)"; exit 2
+if [ "$swiftrun" = 1 ]; then
+  if [ "$passed" -gt 0 ]; then
+    echo "SETUP: the command failed but no test did (log: $log)"
+  elif grep -qE '\*\* BUILD FAILED \*\*|Testing cancelled because the build failed' "$log"; then
+    echo "SETUP: the build failed before any test ran, and not on a compile error (log: $log)"
+  else
+    echo "SETUP: no tests ran; check the test names (Swift Testing names end in \"()\"), the simulator and the scheme (log: $log)"
+  fi
+  exit 2
 fi
 if [ "$code" -ne 0 ]; then echo "RED (log: $log)"; exit 0; fi
 echo "GREEN (log: $log)"; exit 1

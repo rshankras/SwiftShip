@@ -143,6 +143,48 @@ out=$(cd "$R" && bash "$SCRIPTS/expect-red.sh" -- sh -c 'echo "/x/FooTests.swift
 out=$(cd "$R" && bash "$SCRIPTS/expect-red.sh" -- sh -c 'echo "Executed 0 tests, with 0 failures"; exit 0'); rc=$?
 [ $rc = 2 ] && ok "expect-red: no tests ran is a setup problem" || bad "expect-red: 0 tests wanted exit 2, got $rc: $out"
 
+# What real Xcode 27 and swift test runs print. The exit code alone proves nothing.
+red() { # red <wanted exit> <description> <test command's exit> <output>
+  printf '%s\n' "$4" > "$WORK/out.txt"
+  out=$(cd "$R" && bash "$SCRIPTS/expect-red.sh" -- sh -c "cat '$WORK/out.txt'; exit $3"); rc=$?
+  [ $rc = "$1" ] && ok "expect-red: $2" || bad "expect-red: $2: wanted exit $1, got $rc: $out"
+}
+EMPTY="	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds"
+CLONE="on 'Clone 1 of iPhone 18 Pro - App (123)'"
+red 2 "missing simulator is not proof" 70 "xcodebuild: error: Unable to find a device matching the provided destination specifier:"
+red 2 "hung test runner is not proof" 65 "Testing failed:
+	Test runner hung before establishing connection.
+** TEST FAILED **"
+red 2 "broken package is not proof" 65 "error: There is no Info.plist found at '/x/Foo.xcframework/Info.plist'
+Testing failed:
+	Testing cancelled because the build failed.
+** TEST FAILED **"
+red 2 "success with no test results is not green" 0 "** TEST SUCCEEDED **"
+red 2 "Swift Testing name without () ran nothing" 0 "$EMPTY
+✔ Suite NoteTests passed after 0.001 seconds.
+✔ Test run with 0 tests in 1 suite passed after 0.001 seconds.
+** TEST SUCCEEDED **"
+red 2 "tests passed but the command failed" 65 "Test case 'NoteTests/saves()' passed $CLONE (0.140 seconds)
+** TEST FAILED **"
+red 1 "Swift Testing pass is green despite Xcode's empty XCTest count" 0 "$EMPTY
+✔ Test saves() passed after 0.001 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.001 seconds.
+** TEST SUCCEEDED **"
+red 0 "Swift Testing failure is red despite Xcode's empty XCTest count" 65 "$EMPTY
+✘ Test saves() recorded an issue at T.swift:8:24: Expectation failed: a == b
+✘ Test saves() failed after 0.001 seconds with 1 issue.
+** TEST FAILED **"
+red 0 "failure in Xcode's parallel run is red" 65 "Test case 'NoteTests/loads()' passed $CLONE (0.140 seconds)
+Test case 'NoteTests/saves()' failed $CLONE (0.192 seconds)
+** TEST FAILED **"
+red 0 "crash inside a started test is red" 65 "◇ Test saves() started.
+App/Note.swift:1: Fatal error: boom
+** TEST FAILED **"
+red 3 "compile error under 'TEST FAILED' is NO-BUILD" 65 "/x/NoteTests.swift:9:17: error: cannot find 'Note' in scope
+Testing failed:
+	Testing cancelled because the build failed.
+** TEST FAILED **"
+
 # --- test-times.sh (#114) --------------------------------------------------------
 T="$WORK/times"; mkdir -p "$T"
 cat > "$WORK/fake-tests.sh" <<'FAKE'
@@ -173,6 +215,14 @@ out=$(cd "$T" && TEST_TIMES_SECONDS=4 bash "$SCRIPTS/test-times.sh" 2 -- bash "$
 printf '%s' "$out" | grep -q "slower than last time" && bad "test-times: 2 s → 4 s flagged (under the 5 s floor)" || ok "test-times: 2 s → 4 s not flagged (under 5 s)"
 out=$(cd "$T" && TEST_TIMES_SECONDS=1 bash "$SCRIPTS/test-times.sh" 4 -- echo "no results here")
 expect "test-times: unknown output still records time" "$out" "(No per-test times found in the output.)"
+
+cat > "$WORK/parallel.sh" <<'FAKE'
+echo "Test case 'NoteTests/saves()' passed on 'Clone 1 of iPhone 18 Pro - App (123)' (0.140 seconds)"
+echo "Test case 'NoteTests/loads()' failed on 'Clone 2 of iPhone 18 Pro - App (124)' (11.200 seconds)"
+FAKE
+out=$(cd "$T" && TEST_TIMES_SECONDS=1 bash "$SCRIPTS/test-times.sh" 5 -- bash "$WORK/parallel.sh")
+expect "test-times: Xcode's parallel-run lines counted" "$out" "Tests took 1 s for 2 tests"
+expect "test-times: parallel-run test name and time kept" "$out" "  11.2 s  NoteTests/loads()"
 
 # --- check-frontmatter.sh (#109) ------------------------------------------------
 if command -v ruby >/dev/null; then
