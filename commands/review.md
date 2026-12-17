@@ -74,6 +74,9 @@ fi
 
 # Code nothing uses: new since the base, or all of it on a first review.
 bash ~/.claude/swiftship-templates/_scripts/never-wired.sh "${BASE:---all}"
+
+# Existing tests that now prove less. Needs a base to compare with.
+[ -n "$BASE" ] && bash ~/.claude/swiftship-templates/_scripts/test-weakening.sh "$BASE"
 ```
 
 **Never used:** give the `never-wired.sh` lines to Agent 1. It confirms each
@@ -82,6 +85,10 @@ that only tests or previews use is High: the feature it belongs to doesn't
 work yet. Older unused code found on a first review is one Medium finding
 with the list, not one finding per name. If the script is missing or exits 2,
 note "unused code: not checked".
+
+**Weakened tests:** give the `test-weakening.sh` lines to Agent 1 too. It
+reads each test's diff and reports the ones the spec doesn't explain as High,
+under check 11. Skip lines `.planning/VERIFICATION.md` already explains.
 
 Append this footer to **all 5 reviewer prompts** below (alongside the lint
 skip-list):
@@ -233,6 +240,8 @@ Task({
           were given (does the app really never reach it?), then report the
           count and names. Say whether to connect it or delete it
         - Commented-out code
+        - Weakened tests: for each line of the "Weakened tests" list you were
+          given, does the spec explain why the test checks less? If not, High
         - Report the concrete deletion ("remove protocol X, use struct Y directly")
         Do NOT suggest adding defensive code as a fix for anything below High —
         only recommend added handling for a failure that can actually occur.

@@ -18,6 +18,7 @@ Copy this file to your project's `.planning/VERIFICATION.md` after running verif
 
 - **Spec coverage:** X of Y promised features proven ([n] gaps, [n] unproven)
 - **Tests can fail:** [n of m failed before the code; planted bugs n of m caught]
+- **Old tests kept:** [n changes to existing tests, all explained by the spec | n without a reason: names]
 - **Nothing unused:** [n new pieces of code checked, n never used: names]
 - **Automated Checks:** X/Y passed (X%)
 - **Manual Checks:** X/Y passed (X%)

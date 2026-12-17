@@ -388,6 +388,37 @@ isn't proof that everything is reachable. Exit 2 means it couldn't run:
 record "not run" with its reason. Script missing → SwiftShip is out of date:
 tell the user to update it, and skip this check.
 
+### 3.7f Old Tests Still Check What They Did
+
+A failing test can be made to pass by changing the test instead of the code.
+Compare this phase's tests with the ones it started from:
+
+```bash
+# [base] = the commit just before this phase's first task commit, as in 3.7e
+bash ~/.claude/swiftship-templates/_scripts/test-weakening.sh [base]
+```
+
+Each line is a fact, not yet a problem: a test that was `REMOVED`, `SKIPPED`,
+makes `FEWER` checks or had one `CHANGED`, a `LOOSER` tolerance, a
+re-recorded `SNAPSHOT`, or a lower `BASELINE`. For each one, look for the
+reason in the **spec** (APP.md, RELEASE.md, the phase's criteria):
+
+- The spec changed that behaviour, or dropped the feature, and the test now
+  matches it → fine. List it with the criterion or feature that explains it.
+- The same thing is still checked elsewhere (two tests merged, checks moved
+  into a helper) → fine. Name where.
+- A re-recorded snapshot → fine when the phase meant to change that screen.
+  Look at the old and new image first.
+- Anything else → High issue and the phase is **FAIL**. Fix task: "Restore
+  [test] and fix the code so it passes". A `<decision>` line in PLAN.md or a
+  commit message saying why isn't enough by itself; the builder wrote it.
+
+Never edit a test here to clear a line. Exit 2 means it couldn't run: record
+"not run" with its reason. Script missing → SwiftShip is out of date: tell
+the user to update it, and skip this check. It can't see a test that was
+added and then loosened within the same phase; planted bugs (3.7d) cover
+the riskiest of those.
+
 ## Step 3.8: Optional handoff — run the app and screenshot
 
 Before relying on the user's memory in the manual UAT below, try to **show the
@@ -524,6 +555,7 @@ Create `.planning/VERIFICATION.md`:
 | Design DoD | ✅/❌/— | [n of m screens pass; — if the phase touched no views] |
 | Test speed | ✅/⚠️/— | [n s for n tests (last time n s); ⚠️ = slower by >25%, or a test over 10 s; never fails] |
 | Tests can fail | ✅/❌/— | [n of m red then green; planted bugs n of m caught; — if no criterion tests] |
+| Old tests kept | ✅/❌/— | [n changes to existing tests, n without a reason in the spec: names; — if not run] |
 | Nothing unused | ✅/❌/— | [n new pieces of code checked, n never used: names; — if not run] |
 
 ## Design-System Definition of Done (UI phases)
@@ -623,7 +655,8 @@ only from what already exists:
    from this phase's task commits (`Completed task` in the message).
 2. **Choices the agents made:** the `<decision>` lines in PLAN.md (chose /
    instead of / why). None → "None: the plan decided everything."
-3. **Proof:** spec coverage (Step 2), flows still working (3.2b), tests that can fail (3.7d), nothing unused (3.7e), test
+3. **Proof:** spec coverage (Step 2), flows still working (3.2b), tests that can fail (3.7d), nothing unused (3.7e), old tests
+   kept (3.7f), test
    speed (3.2), lint and coverage (3.5, 3.6), design since the pin (3.7c). One line each, in
    plain numbers.
 4. **Problems found:** this phase's `.planning/REVIEW.md` counts by
