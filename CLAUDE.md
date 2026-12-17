@@ -141,6 +141,9 @@ Commands reference skills from `claude-code-apple-skills` (140+ skills across 23
 
 ## When Editing This Repo
 
+### Public Repo: No Client Details
+This repo is public. Never name a client or client project, or include identifying details (bundle IDs, file paths, screenshots, quotes), in files, commits, branch names, issues, PRs, comments or release notes. Write "a client app" or "an existing app" instead. Before posting or pushing, reread the text for names, including test results and examples. If unsure whether an app is client work, leave the name out and ask.
+
 ### Command Frontmatter Format
 ```yaml
 ---
