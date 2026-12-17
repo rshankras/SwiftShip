@@ -126,11 +126,12 @@ readme_agents=$(grep -oE '[0-9]+ specialist agents' README.md | grep -oE '[0-9]+
 [ "$readme_agents" = "$AGENT_COUNT" ] || fail "README says '$readme_agents specialist agents', actual: $AGENT_COUNT"
 echo "  commands: $CMD_COUNT, agents: $AGENT_COUNT"
 
-# --- 4. Every command is registered in help.md --------------------------------
-section "Every command registered in help.md"
+# --- 4. Every command is in help.md and a README table ------------------------
+section "Every command listed in help.md and README.md"
 for f in commands/*.md; do
     name=$(basename "$f" .md)
     grep -q "/apple:$name" commands/help.md || fail "commands/$name.md not listed in help.md"
+    grep -qE "^\| .?/apple:${name}( |.? \|)" README.md || fail "commands/$name.md not in a README command table"
 done
 echo "  checked $CMD_COUNT commands"
 

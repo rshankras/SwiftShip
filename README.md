@@ -4,7 +4,7 @@
 
 **Spec-driven development for iOS & macOS apps, run entirely through [Claude Code](https://claude.com/claude-code).**
 
-Every change is checked in CI: all 210+ skill references resolve against the [skills library](https://github.com/rshankras/claude-code-apple-skills), documented counts match reality, every command is registered, and frontmatter is well-formed (`scripts/validate.sh`).
+Every change is checked in CI: all 210+ skill references resolve against the [skills library](https://github.com/rshankras/claude-code-apple-skills), documented counts match reality, every command is registered, and frontmatter is well-formed. The shell scripts behind the checks have their own tests, each one shown to fail on a planted bug (`scripts/validate.sh`).
 
 SwiftShip combines [GSD's workflow methodology](https://github.com/open-gsd/gsd-core) with deep Apple-platform expertise to walk you from *"I have an app idea"* all the way to *"it's live on the App Store"* — without losing context between sessions.
 
@@ -40,6 +40,7 @@ Building an app is like building a house:
 - **55 commands** covering the whole lifecycle: idea validation, planning, building, testing, App Store metadata, screenshots, TestFlight, submission, and post‑launch.
 - **Works for brand‑new apps *and* existing apps** — one command maps your existing code, and another turns it into a phased feature‑plus‑bug‑fix release plan.
 - **Checks you can trust, not just agents saying "done"** — every feature gets plain *Given / When / Then* checks before coding starts; tests must be seen to fail before the code exists and to catch a planted bug after; high‑stakes design choices get a blind second opinion; and each phase ends with a one‑page review guide that says what changed and what only you can decide.
+- **Catches what a green test run hides** — code that nothing in the app uses, tests that were deleted or loosened to get a pass, user flows an earlier phase proved and a later one broke, and updates that would crash or lose data for people who already have your app. [See the full list](#what-verify-checks).
 - **Run & screenshot your app** — quality commands can actually launch your app (iOS Simulator *or* a real Mac app) and look at it, instead of just asking you "does it work?"
 - **Optional App Store Connect automation** — with the right tool connected, commands can *push* your metadata, release notes, and TestFlight setup straight to App Store Connect — always after showing you a preview and asking first. (The final "Submit for Review" always stays your decision.)
 - **Data‑driven planning** — pull real downloads, sales, crashes, and reviews into your "what to build next" decisions.
@@ -97,7 +98,7 @@ Then start a **fresh session** in your app project and run `/apple:help`. Update
 
 - **Install both plugins.** `apple` is the workflow; `apple-skills` is the knowledge library its commands read. A session-start hook wires the file paths between them automatically.
 - **Why is it named `apple`, not `swiftship`?** A plugin's name is its command namespace — naming it `apple` is what keeps the commands spelled `/apple:build`, `/apple:plan`, … It appears as **SwiftShip** in the plugin browser.
-- **The usage ledger is on by default for plugin installs.** The plugin registers SwiftShip's local-only usage hook (`~/.claude/swiftship-usage.jsonl` — timestamps, command names, and outcomes only; **nothing ever leaves your machine**). Turn it off with `/plugin disable apple`, or delete the file anytime. Manual installs remain strictly opt-in (see below).
+- **The usage ledger is on by default for plugin installs.** The plugin registers SwiftShip's local-only usage hook (`~/.claude/swiftship-usage.jsonl` — times, command and project folder names, outcomes and counts only; **nothing ever leaves your machine**). Turn it off with `/plugin disable apple`, or delete the file anytime. Manual installs remain strictly opt-in (see below).
 - **Migrating from a manual install?** Run `./install.sh --uninstall` from your checkout first, so you don't end up with duplicate `/apple:*` commands. If you had opted into the usage hook, also remove its two entries from `~/.claude/settings.json` (the ones referencing `swiftship-usage-log.sh`) — the script they point at is gone, and the plugin registers its own copy, so leaving them causes a hook error on every prompt and would double-log.
 
 ### Manual install (contributors / development)
@@ -132,7 +133,7 @@ It creates **home‑relative symlinks** in `~/.claude/` so the commands work in 
 
 Because everything is referenced via `~/...` paths (which expand per‑user), there are **no machine‑specific absolute paths to edit**. Re‑run `./install.sh` any time you move the skills library. (Installs made before per-file agent linking are migrated automatically on the next run.)
 
-**Stable vs dev:** `main` is the development channel. For a stable install, check out the latest tag (`git checkout v1.0.0`) before running the installer — see [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/rshankras/SwiftShip/releases).
+**Stable vs dev:** `main` is the development channel. For a stable install, check out the latest tag (`git checkout "$(git tag --sort=-v:refname | head -1)"`) before running the installer — see [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/rshankras/SwiftShip/releases).
 
 ### Updating
 
@@ -162,9 +163,9 @@ SwiftShip can keep a **local‑only** record of which commands you run and how t
 
 (`UserPromptSubmit` catches commands **you type** that are expanded client‑side; `PostToolUse` catches commands invoked through the Skill tool — Claude invoking one itself, or harness versions that route typed commands through Skill. Each invocation matches exactly one entry, and the ledger records which as `via: "typed" | "skill"`.)
 
-**Nothing ever leaves your machine** — no analytics service, no phone‑home; the ledger holds timestamps, command names, counts, the session model, and how each command was invoked (typed vs Skill‑routed) only. Delete the file (or skip the hook) any time.
+**Nothing ever leaves your machine** — no analytics service, no phone‑home; the ledger holds times, command names, the project's folder name, outcomes, counts (such as tests that caught a planted bug), the session model, the SwiftShip version, and how each command was invoked (typed vs Skill‑routed) only. One script writes the outcome lines and refuses anything else, so no notes or code can end up in it. Delete the file (or skip the hook) any time.
 
-Once there's data, run **`/apple:usage`** to see the report: which commands you run, how they ended, where runs stall, and whether each command ran on the model tier it should have.
+Once there's data, run **`/apple:usage`** to see the report: which commands you run, how they ended, where runs stall, whether each command ran on the model tier it should have, and what the checks found in each phase (did it pass first time, planted bugs caught, unused code, weakened tests).
 
 ### Optional: fewer permission prompts
 
@@ -228,10 +229,10 @@ This is the main, end‑to‑end flow. Each step writes a file into `.planning/`
    Breaks a phase into concrete tasks, each tagged `auto` (Claude does it with a specialist), `generator` (uses a ready‑made code recipe), or `manual` (you do it, e.g. create the Xcode project). Each feature gets short checks anyone can test: *Given* no internet, *When* you tap Save, *Then* the note stays and "Saved offline" shows. If a feature is too vague to check, Claude asks you first instead of guessing mid‑build. For the few choices that are hard to undo (data model, sync, payments, migrations), a second agent works out its own approach **before** seeing the plan's; you're asked only if it thinks the plan's choice is worse. → `.planning/PLAN.md`
 
 7. **Build the phase — `/apple:build`**
-   Works through the task list: brings in the right specialist agent, writes the code, runs checks, commits after each task (only that task's files — anything else in your working tree is shown to you, never swept in), and updates the project's memory. Tests are written first and must fail before the code exists (a test that can't fail proves nothing). Any choice an agent makes that the plan didn't specify is written down. At the end it runs a quality gate automatically, marks the phase **built**, and asks whether to verify it now.
+   Works through the task list: brings in the right specialist agent, writes the code, runs checks, commits after each task (only that task's files — anything else in your working tree is shown to you, never swept in), and updates the project's memory. Tests are written first and must fail before the code exists (a test that can't fail proves nothing). When an older test breaks, agents are told to fix the code, not the test. Any choice an agent makes that the plan didn't specify is written down. At the end it runs a quality gate automatically, marks the phase **built**, and asks whether to verify it now.
 
 8. **Verify it works — `/apple:verify`**
-   Confirms the features actually work (builds, tests, and — if a supported tool is connected — it can **launch and screenshot the running app** and look at it). It writes its own list of what the phase promised *before* reading the plan, so nothing quietly drops out, and traces each promise to a passing check. It plants one or two small bugs in a throwaway copy to confirm the tests catch them, and times the tests, warning when they get noticeably slower. It ends with **one page in plain English**: what changed, the choices made, the proof, the problems, and what only you can decide. → `.planning/REVIEW-GUIDE.md` (read this first), `.planning/VERIFICATION.md`
+   Confirms the features actually work (builds, tests, and — if a supported tool is connected — it can **launch and screenshot the running app** and look at it). It writes its own list of what the phase promised *before* reading the plan, so nothing quietly drops out, and traces each promise to a passing check. It also looks for problems a green test run hides ([full list](#what-verify-checks)), and asks you only about what a test can't judge. It ends with **one page in plain English**: what changed, the choices made, the proof, the problems, and what only you can decide. → `.planning/REVIEW-GUIDE.md` (read this first), `.planning/VERIFICATION.md`
 
 9. **Review quality — `/apple:review`**
    Runs **5 reviewers at once**: code quality, Apple Human Interface Guidelines, App Store rules, performance, and security. Then — because AI reviewers are eager to find problems — every serious finding is **cross‑examined** before you see it: independent verifier agents re‑read the actual code and must confirm the issue is real. Refuted claims go to an audit appendix, not your report. → `.planning/REVIEW.md`
@@ -252,6 +253,24 @@ This is the main, end‑to‑end flow. Each step writes a file into `.planning/`
 14. **Wrap up & iterate**
     - **`/apple:milestone`** — archive the finished version and tag it in git.
     - **`/apple:next-version`** — start planning the next release (and pull in real user data to decide what to build).
+
+---
+
+## What verify checks
+
+"All tests pass" can be true while the app is broken. `/apple:verify` also checks the following, mostly with small tested scripts, so the answer doesn't depend on an agent's word:
+
+| Question | What it does | If not |
+|---|---|---|
+| **Is everything promised there?** | Lists the phase's promises from your spec before reading the plan, and traces each one to a check | An issue, even if every task says done |
+| **Can the tests fail?** | Plants one or two small bugs in a throwaway copy and confirms a test notices | A fix task for a better test |
+| **Do earlier flows still work?** | Reruns the UI test of every user flow `/apple:walkthrough` recorded, from all phases | The phase fails |
+| **Is the new code used?** | Lists new code that nothing in the app uses, or only tests or previews do | The phase fails, unless a later phase will use it |
+| **Were old tests weakened?** | Compares tests with the start of the phase: deleted, skipped, fewer or changed checks, re‑recorded snapshots | The phase fails on each change your spec doesn't explain |
+| **Will existing users keep their data?** | Opens a small made‑up sample of the last release's saved data with the new code and checks every value (SwiftData and Codable files) | The phase fails if data is lost; partial if there's no sample to test with |
+| **Are the tests getting slower?** | Times the suite each phase | A warning only |
+
+It also runs your lint, coverage and snapshot checks if the project has them. Two limits to know: the unused‑code check matches by name and stays silent when unsure, and the old‑data check doesn't cover Core Data, UserDefaults or Keychain.
 
 ---
 
@@ -283,6 +302,8 @@ Most commands work standalone on any existing code — no roadmap required. Just
 - **`/apple:test [file | phase | "recent"]`** — generate tests for code you point it at (it matches your existing framework — Swift Testing or XCTest — and won't silently mangle your Xcode project).
 - **`/apple:perf "slow scrolling"`** — profile and diagnose performance issues.
 - **`/apple:security`** — full security audit (secrets, Keychain, network, privacy manifest). → `.planning/SECURITY.md`
+- **`/apple:debt`** — measure the app against SwiftShip's rules and pay down the worst areas, tests first.
+- **`/apple:accessibility`** — accessibility audit and App Store Nutrition Labels.
 - **`/apple:visual-qa`** — visual/UI audit from screenshots or by scanning your SwiftUI for anti‑patterns (and it can capture fresh screenshots for you).
 - **`/apple:review`** — the 5‑reviewer quality sweep.
 - **`/apple:spike "..."`** — try a new Apple API safely before adopting it.
@@ -332,6 +353,7 @@ These rely on optional, *separately‑installed* tools (an App Store Connect con
 ### Design
 | Command | What it does |
 |---|---|
+| `/apple:design-system [figma-url\|tokens.json]` | Set up tokens, text styles, shared components and lint rules before any screens, so later restyles are token edits |
 | `/apple:prototype [screen]` | Explore divergent UI directions as named `#Preview`s, remix, and tune — before you plan |
 | `/apple:icon [style]` | Generate an app icon — placeholder + light/dark/tinted variants, and layered source for Icon Composer |
 
@@ -356,12 +378,14 @@ These rely on optional, *separately‑installed* tools (an App Store Connect con
 | Command | What it does |
 |---|---|
 | `/apple:test [target]` | Generate or expand tests on demand |
-| `/apple:verify` | Verify completed work (and optionally run the app) |
+| `/apple:verify` | Check that completed work really works ([what it checks](#what-verify-checks)), and optionally run the app |
 | `/apple:review` | 5‑reviewer code / HIG / App Store / perf / security sweep — serious findings cross‑examined before they reach you |
 | `/apple:security [focus]` | Full security audit |
 | `/apple:perf [problem]` | Profile and diagnose performance issues |
 | `/apple:visual-qa [paths]` | Visual/UI audit from screenshots or code |
-| `/apple:walkthrough [flow]` | Drive user flows in the Simulator; audit the nav graph for dead-ends |
+| `/apple:walkthrough [flow]` | Drive user flows in the Simulator and audit the nav graph for dead-ends; each flow's test is rerun in every later phase |
+| `/apple:accessibility [audit\|labels\|fix]` | Accessibility audit (automated + guided manual passes), then declare App Store Accessibility Nutrition Labels (gated) |
+| `/apple:juice [audit\|fix 1\|2\|3]` | Game‑feel audit and fix pass: celebrations, haptics, sound, motion |
 | `/apple:differentiate [app\|idea]` | Originality / 4.3‑spam guardrail — function + metadata distinctness; protects the account |
 | `/apple:modernize [path]` | Sweep deprecations + adopt new‑OS APIs (Liquid Glass, toolbars) each cycle |
 | `/apple:debt [area\|rule-set]` | Measure the app against SwiftShip's rules, rank debt by churn, and pay it down one area at a time (tests first, baseline only shrinks) |
@@ -406,7 +430,7 @@ These rely on optional, *separately‑installed* tools (an App Store Connect con
 | `/apple:pause` | Write a handoff doc when you stop |
 | `/apple:resume` | Restore context from a previous session |
 | `/apple:learn [lesson]` | Capture a mistake/pattern so it never recurs — as a lint rule/test, a project or library skill, or a CLAUDE.md line |
-| `/apple:usage [--since 30d]` | Report the local usage ledger — command mix, outcomes, model‑tier adherence |
+| `/apple:usage [--since 30d]` | Report the local usage ledger — command mix, outcomes, model‑tier adherence, quality numbers per phase |
 | `/apple:help` | Show all commands |
 
 ---
@@ -471,7 +495,7 @@ For `auto` tasks, `/apple:build` brings in the right specialist. All default to 
 
 ## The skills library (companion project)
 
-SwiftShip is the *manager*; the **[claude-code-apple-skills](https://github.com/rshankras/claude-code-apple-skills)** repo is the *knowledge* — 150+ reusable "skills" (Apple coding playbooks and code generators). When SwiftShip builds a paywall, a settings screen, or a privacy manifest, it's following a recipe from there. The two are designed as a pair. A few examples of what gets pulled in when:
+SwiftShip is the *manager*; the **[claude-code-apple-skills](https://github.com/rshankras/claude-code-apple-skills)** repo is the *knowledge* — 160+ reusable "skills" (Apple coding playbooks and code generators). When SwiftShip builds a paywall, a settings screen, or a privacy manifest, it's following a recipe from there. The two are designed as a pair. A few examples of what gets pulled in when:
 
 | When… | Uses… |
 |---|---|
