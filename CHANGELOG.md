@@ -140,7 +140,7 @@ commands, or moved skill-reference paths.
     first), refreshes the baseline and refuses to absorb growth in rules that
     were already baselined; coverage may only rise.
   - **Track:** `.planning/DEBT.md` (new template) gets a trend row per run.
-  Tested on Antics, Specimen and ChantFlow. Registered in help, README
+  Tested on three existing apps. Registered in help, README
   (54 → 55), CLAUDE.md and MODEL-TIERS (Analysis). `/apple:design-system`
   now points at `/apple:debt design` without the "if installed" fallback.
 
