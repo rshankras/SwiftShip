@@ -71,7 +71,17 @@ if [ -n "$BASE" ]; then
 else
   git ls-files -- '*.swift'
 fi
+
+# Code nothing uses: new since the base, or all of it on a first review.
+bash ~/.claude/swiftship-templates/_scripts/never-wired.sh "${BASE:---all}"
 ```
+
+**Never used:** give the `never-wired.sh` lines to Agent 1. It confirms each
+one, and reports it under check 11 with the total and the names. New code
+that only tests or previews use is High: the feature it belongs to doesn't
+work yet. Older unused code found on a first review is one Medium finding
+with the list, not one finding per name. If the script is missing or exits 2,
+note "unused code: not checked".
 
 Append this footer to **all 5 reviewer prompts** below (alongside the lint
 skip-list):
@@ -219,7 +229,10 @@ Task({
         - Abstractions with one caller or one conformer (protocol, generic, wrapper)
         - Speculative generality: configuration, hooks, or parameters nothing uses
         - Defensive handling for cases that cannot occur given the types/callers
-        - Dead code, commented-out code, unused helpers
+        - Code nothing uses: confirm each line of the "Never used" list you
+          were given (does the app really never reach it?), then report the
+          count and names. Say whether to connect it or delete it
+        - Commented-out code
         - Report the concrete deletion ("remove protocol X, use struct Y directly")
         Do NOT suggest adding defensive code as a fix for anything below High —
         only recommend added handling for a failure that can actually occur.

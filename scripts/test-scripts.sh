@@ -253,6 +253,72 @@ expect "flow-tests: parallel testing turned off" "$(tr '\n' ' ' < "$WORK/args.tx
 printf '1 F1 Save a note NoteFlowTests\n' > "$FL/.planning/flows.tsv"
 flow --log "$WORK/f.log"; rcis 4 "a malformed row is reported, not skipped"
 
+# --- never-wired.sh (#128) ---------------------------------------------------------
+NW="$WORK/nw"; mkdir -p "$NW/App/Models" "$NW/App/Views" "$NW/AppTests" "$NW/Kit/Sources"
+nwgit() { git -C "$NW" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+nw() { out=$(cd "$NW" && bash "$SCRIPTS/never-wired.sh" "$@" 2>&1); rc=$?; }
+has() { expect "never-wired: $1" "$out" "$2"; }
+hasnt() { case "$out" in *"$2"*) bad "never-wired: $1: found '$2' in: $out" ;; *) ok "never-wired: $1" ;; esac; }
+cat > "$NW/App/App.swift" <<'SW'
+@main struct NotesApp: App { var body: some Scene { WindowGroup { HomeView() } } }
+SW
+printf 'import SwiftUI\nstruct HomeView: View {\n    var body: some View { Text("Hi") }\n    func oldLeftover() {}\n}\n' > "$NW/App/Views/HomeView.swift"
+nwgit init -q; nwgit add -A; nwgit commit -qm base
+cat > "$NW/App/Models/Rules.swift" <<'SW'
+// validateCallTime() in a comment is not a use
+func validateCallTime(_ s: String) -> Bool { !s.isEmpty }
+SW
+echo 'func testRule() { XCTAssert(validateCallTime("x")) }' > "$NW/AppTests/RulesTests.swift"
+nw HEAD
+[ $rc = 1 ] && ok "never-wired: exit 1 when something is unused" || bad "never-wired: wanted 1, got $rc: $out"
+has "function only its test calls" "NOT-WIRED	func validateCallTime	App/Models/Rules.swift:2	only tests use it"
+hasnt "older unused code isn't blamed on this change" "oldLeftover"
+nw --all; has "--all includes older code" "oldLeftover"
+printf 'import SwiftUI\nstruct HomeView: View {\n    var body: some View { Text("ok: \\(validateCallTime("9"))") }\n    func oldLeftover() {}\n}\n' > "$NW/App/Views/HomeView.swift"
+nw HEAD
+[ $rc = 0 ] && ok "never-wired: a call inside string interpolation counts" || bad "never-wired: interpolation: $rc: $out"
+cat > "$NW/App/Models/More.swift" <<'SW'
+import SwiftUI
+protocol Syncing { func syncNow() }
+final class Store: NSObject, Syncing, CLLocationManagerDelegate {
+    func syncNow() {}
+    override func copy() -> Any { self }
+    @objc func tapped() {}
+    func locationManagerDidChange() {}
+    var sortDate = 1
+}
+func countDown(_ n: Int) { if n > 0 { countDown(n - 1) } }
+let shared = [Store()].sorted { $0.sortDate < $1.sortDate }
+struct Saved: Codable { var serverField: String }
+struct AddNote: AppIntent { func perform() {} }
+struct BannerIcon: View { var body: some View { Text("validateCallTime deadName") } }
+struct Banner: View { var body: some View { BannerIcon() } }
+func deadName() {}
+#Preview { Banner() }
+func use() { print(shared, Saved.self) }
+SW
+sed -i.bak 's/Text("ok/let _ = use(); Text("ok/' "$NW/App/Views/HomeView.swift"; rm -f "$NW/App/Views/"*.bak
+nw HEAD
+hasnt "protocol requirement is exempt" "syncNow"
+hasnt "override is exempt" "copy"
+hasnt "@objc is exempt" "tapped"
+hasnt "\$0.name in a closure is a use" "sortDate"
+hasnt "Codable property is exempt" "serverField"
+hasnt "App Intent is exempt" "AddNote"
+hasnt "@main is exempt" "NotesApp"
+has "framework delegate method is MAYBE" "MAYBE	func Store.locationManagerDidChange"
+has "a function that only calls itself is unused" "NOT-WIRED	func countDown"
+has "a view only its preview shows" "NOT-WIRED	struct Banner	App/Models/More.swift:15	only previews use it"
+has "code used only by unused code" "NOT-WIRED	struct BannerIcon"
+has "a name in plain string text is not a use" "NOT-WIRED	func deadName"
+echo '// swift-tools-version:6.0' > "$NW/Kit/Package.swift"
+printf 'public func kitAPI() {}\nfunc kitInner() {}\n' > "$NW/Kit/Sources/Kit.swift"
+nw HEAD
+hasnt "public API of a package is exempt" "kitAPI"; has "internal code of a package isn't" "kitInner"
+nwgit add -A; nwgit commit -qm more; sed -i.bak 's/func deadName()/func deadName(_ n: Int = 0)/' "$NW/App/Models/More.swift"; rm -f "$NW/App/Models/"*.bak
+nw HEAD; [ $rc = 0 ] && ok "never-wired: an edited function isn't a new one" || bad "never-wired: edited: $rc: $out"
+nw no-such-commit; [ $rc = 2 ] && ok "never-wired: unknown commit is exit 2" || bad "never-wired: unknown commit: $rc"
+
 # --- check-frontmatter.sh (#109) ------------------------------------------------
 if command -v ruby >/dev/null; then
   bash "$REPO_DIR/scripts/check-frontmatter.sh" "$FIX/frontmatter/good.md" >/dev/null && ok "frontmatter: quoted hint passes" || bad "frontmatter: good.md should pass"

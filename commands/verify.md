@@ -360,6 +360,34 @@ uncommitted code changes, say "checked against the last commit". Criteria
 proven only by a flow, lint rule or manual check are skipped; list them as
 "not checked (no test)" in the report.
 
+### 3.7e Nothing Built and Never Used
+
+Code can compile, pass its own unit test, and still do nothing, because no
+screen or service ever uses it. Check everything this phase added:
+
+```bash
+# [base] = the commit just before this phase's first task commit
+bash ~/.claude/swiftship-templates/_scripts/never-wired.sh [base]
+```
+
+- `NOT-WIRED … only tests use it` or `nothing uses it`: open the file and
+  confirm. Then it's a High issue and the phase is **FAIL**, with a fix task:
+  "Use [name] in [the place the spec needs it], or delete it". Connecting it
+  is the fix when a criterion depends on it; deleting is the fix when nothing
+  does. Exception: a later phase in ROADMAP.md clearly covers using it →
+  list it as "used from phase [N]", no failure.
+- `NOT-WIRED … only previews use it`: same; a view no screen shows isn't done.
+- `MAYBE`: its type adopts a framework protocol that may call it. Check that
+  the name is a real method of that protocol. If it isn't (a misspelled
+  delegate method is never called), treat it as `NOT-WIRED`.
+- Something really is used in a way the script can't see (a name built at
+  runtime, Objective-C): say how in the report, and don't count it.
+
+The script matches by name and stays silent when unsure, so a clean result
+isn't proof that everything is reachable. Exit 2 means it couldn't run:
+record "not run" with its reason. Script missing → SwiftShip is out of date:
+tell the user to update it, and skip this check.
+
 ## Step 3.8: Optional handoff — run the app and screenshot
 
 Before relying on the user's memory in the manual UAT below, try to **show the
@@ -496,6 +524,7 @@ Create `.planning/VERIFICATION.md`:
 | Design DoD | ✅/❌/— | [n of m screens pass; — if the phase touched no views] |
 | Test speed | ✅/⚠️/— | [n s for n tests (last time n s); ⚠️ = slower by >25%, or a test over 10 s; never fails] |
 | Tests can fail | ✅/❌/— | [n of m red then green; planted bugs n of m caught; — if no criterion tests] |
+| Nothing unused | ✅/❌/— | [n new pieces of code checked, n never used: names; — if not run] |
 
 ## Design-System Definition of Done (UI phases)
 
@@ -594,7 +623,7 @@ only from what already exists:
    from this phase's task commits (`Completed task` in the message).
 2. **Choices the agents made:** the `<decision>` lines in PLAN.md (chose /
    instead of / why). None → "None: the plan decided everything."
-3. **Proof:** spec coverage (Step 2), flows still working (3.2b), tests that can fail (3.7d), test
+3. **Proof:** spec coverage (Step 2), flows still working (3.2b), tests that can fail (3.7d), nothing unused (3.7e), test
    speed (3.2), lint and coverage (3.5, 3.6), design since the pin (3.7c). One line each, in
    plain numbers.
 4. **Problems found:** this phase's `.planning/REVIEW.md` counts by
