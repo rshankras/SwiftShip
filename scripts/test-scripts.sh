@@ -319,6 +319,72 @@ nwgit add -A; nwgit commit -qm more; sed -i.bak 's/func deadName()/func deadName
 nw HEAD; [ $rc = 0 ] && ok "never-wired: an edited function isn't a new one" || bad "never-wired: edited: $rc: $out"
 nw no-such-commit; [ $rc = 2 ] && ok "never-wired: unknown commit is exit 2" || bad "never-wired: unknown commit: $rc"
 
+# --- test-weakening.sh (#146) ------------------------------------------------------
+TW="$WORK/tw"; mkdir -p "$TW/AppTests/__Snapshots__/Home"
+twgit() { git -C "$TW" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+tw() { out=$(cd "$TW" && bash "$SCRIPTS/test-weakening.sh" "${1:-HEAD}" 2>&1); rc=$?; }
+thas() { expect "test-weakening: $1" "$out" "$2"; }
+clean() { tw; [ $rc = 0 ] && ok "test-weakening: $1" || bad "test-weakening: $1: exit $rc: $out"; twgit checkout -q -- .; twgit clean -fdq; }
+edit() { sed -i.bak "$1" "$TW/${2:-AppTests/NoteTests.swift}"; rm -f "$TW/${2:-AppTests/NoteTests.swift}.bak"; }
+cat > "$TW/AppTests/NoteTests.swift" <<'SW'
+final class NoteTests: XCTestCase {
+    func testSave() {
+        XCTAssertEqual(store.count, 1)
+        XCTAssertTrue(store.saved, "kept { offline")
+    }
+    func testDelete() { XCTAssertEqual(store.count, 0) }
+    func testShare() throws { XCTAssertNotNil(try share()) }
+    func testOpen() { assertOpens("a") }
+    private func assertOpens(_ s: String) { XCTAssertTrue(open(s)); XCTAssertFalse(failed) }
+    let precision: Float = 0.99
+}
+SW
+cat > "$TW/AppTests/TagTests.swift" <<'SW'
+@Suite struct TagTests {
+    @Test("adds a tag") func adds() { #expect(tags.count == 1) }
+    @Test(arguments: [1, 2, 3]) func limits(n: Int) { #expect(limit(n)) }
+}
+SW
+echo '{"testTargets":[{"skippedTests":["A\/old()"],"target":{"name":"AppTests"}}]}' > "$TW/App.xctestplan"
+echo 80.5 > "$TW/.coverage-baseline"; echo '[{"violation":{"ruleIdentifier":"x"}}]' > "$TW/.swiftlint-baseline.json"
+echo png > "$TW/AppTests/__Snapshots__/Home/a.png"
+twgit init -q; twgit add -A; twgit commit -qm base
+clean "nothing changed"
+edit '/testDelete/d'; edit 's/func testShare/func xtestShare/'; edit '/store.saved/d'; edit 's/; XCTAssertFalse(failed)//'; edit 's/0.99/0.80/'
+tw; [ $rc = 1 ] && ok "test-weakening: exit 1 when a test is weakened" || bad "test-weakening: wanted 1, got $rc: $out"
+thas "deleted test" "REMOVED	NoteTests/testDelete	AppTests/NoteTests.swift:6	the test is gone"
+thas "renamed so it no longer runs" "REMOVED	NoteTests/testShare	AppTests/NoteTests.swift:7	still there as xtestShare"
+thas "fewer checks" "FEWER	NoteTests/testSave	AppTests/NoteTests.swift:2	2 checks, now 1; gone: XCTAssertTrue(store.saved"
+thas "check removed from a helper" "FEWER	shared helpers	AppTests/NoteTests.swift	2 checks, now 1"
+thas "looser tolerance" "LOOSER	precision	AppTests/NoteTests.swift	was 0.99, now 0.80"
+twgit checkout -q -- .
+edit 's/XCTAssertEqual(store.count, 0)/XCTAssertTrue(true)/'; edit 's/XCTAssertEqual(store.count, 1)/XCTAssertEqual(store.count, 2)/'; edit 's/func testShare() throws {/func testShare() throws { throw XCTSkip("later");/'
+edit 's/@Test("adds a tag")/@Test("adds a tag", .disabled("flaky"))/' AppTests/TagTests.swift; edit 's/\[1, 2, 3\]/[1]/' AppTests/TagTests.swift
+tw
+thas "a check that can't fail isn't a check" "FEWER	NoteTests/testDelete	AppTests/NoteTests.swift:6	1 checks, now 0"
+thas "changed expected value" "CHANGED	NoteTests/testSave	AppTests/NoteTests.swift:2	was XCTAssertEqual(store.count,1), now XCTAssertEqual(store.count,2)"
+thas "XCTSkip added" "SKIPPED	NoteTests/testShare"
+thas "Swift Testing .disabled added" "SKIPPED	TagTests/adds"
+thas "fewer arguments" "CHANGED	TagTests/limits	AppTests/TagTests.swift:3	was arguments:[1,2,3]), now arguments:[1])"
+twgit checkout -q -- .
+edit 's|^    func testDelete|    // func testDelete|'; tw; thas "commented-out test" "REMOVED	NoteTests/testDelete"; twgit checkout -q -- .
+echo '{"testTargets":[{"skippedTests":["A\/old()","TagTests\/adds()"],"target":{"name":"AppTests"}}]}' > "$TW/App.xctestplan"
+echo 71 > "$TW/.coverage-baseline"; echo '[{"violation":{"ruleIdentifier":"x"}},{"violation":{"ruleIdentifier":"y"}}]' > "$TW/.swiftlint-baseline.json"
+echo new > "$TW/AppTests/__Snapshots__/Home/a.png"; tw
+thas "skipped in a test plan" "SKIPPED	AppTests/TagTests/adds()	App.xctestplan"
+thas "coverage baseline lowered" "BASELINE	coverage	.coverage-baseline	was 80.5, now 71"
+thas "lint baseline grew" "BASELINE	lint	.swiftlint-baseline.json	was 1 ignored violations, now 2"
+thas "snapshot re-recorded" "SNAPSHOT	a.png	AppTests/__Snapshots__/Home/a.png	re-recorded"
+twgit checkout -q -- .
+mkdir "$TW/AppTests/Tags"; mv "$TW/AppTests/TagTests.swift" "$TW/AppTests/Tags/TagTests.swift"; clean "a test moved to another file is fine"
+mkdir "$TW/AppTests/Tags"; mv "$TW/AppTests/TagTests.swift" "$TW/AppTests/Tags/TagTests.swift"; edit 's/tags.count == 1/tags.count == 1 || true/' AppTests/Tags/TagTests.swift; tw
+thas "moved and loosened with || true" "FEWER	TagTests/adds	AppTests/Tags/TagTests.swift:2	1 checks, now 0"; twgit checkout -q -- .; twgit clean -fdq
+edit 's/testDelete()/testDeleteRemovesNote()/'; clean "a renamed test that still runs is fine"
+edit 's/        XCTAssertEqual(store.count, 1)/        \/\/ saved once\
+        XCTAssertEqual( store.count,  1 ); XCTAssertNil(error)/'; clean "an added check, a comment and spacing are fine"
+echo 85 > "$TW/.coverage-baseline"; edit 's/0.99/0.999/'; clean "stricter baselines and tolerances are fine"
+tw no-such-commit; [ $rc = 2 ] && ok "test-weakening: unknown commit is exit 2" || bad "test-weakening: unknown commit: $rc"
+
 # --- check-frontmatter.sh (#109) ------------------------------------------------
 if command -v ruby >/dev/null; then
   bash "$REPO_DIR/scripts/check-frontmatter.sh" "$FIX/frontmatter/good.md" >/dev/null && ok "frontmatter: quoted hint passes" || bad "frontmatter: good.md should pass"

@@ -449,6 +449,13 @@ matter what. So prove each criterion test can fail:
    ```
    `/apple:verify` counts these lines.
 
+**Existing tests stay as they are.** When a test that was there before the
+task fails, fix the code. Deleting it, skipping it, loosening a check,
+re-recording a snapshot or lowering a baseline is allowed only when a
+criterion changed that behaviour; then record it as a `<decision>` line
+naming the test and the criterion. `/apple:verify` lists every such change
+and fails the phase on the ones the spec doesn't explain.
+
 **Record the agent's choices.** For each choice the agent reported, add a
 line inside the task in PLAN.md, after any `<red-green>` lines:
 ```xml
