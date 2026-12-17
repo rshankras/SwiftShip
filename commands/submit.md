@@ -1,6 +1,6 @@
 ---
 description: Final App Store submission checklist
-allowed-tools: Read, Write, Task, mcp__asc-metadata__get_metadata, mcp__asc-metadata__create_version
+allowed-tools: Read, Write, Bash, Task, mcp__asc-metadata__get_metadata, mcp__asc-metadata__create_version
 ---
 
 # App Store Submission
@@ -317,7 +317,11 @@ before the manual submit.
 
 ## Completion Message
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent).
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=submit outcome=[…] model=[…]
+```
 
 ```
 ✅ Submission preparation complete!

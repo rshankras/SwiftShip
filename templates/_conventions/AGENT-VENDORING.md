@@ -65,7 +65,7 @@ invisible until a restart):
    work for the agent architecture.
 3. If proceeding: label all output prominently as **DEGRADED** (in
    `REVIEW.md`, use a banner at the top), and log the ledger outcome per
-   `USAGE-LOG.md` with `"outcome":"partial"` and `"degraded":"no-agents"` —
+   `USAGE-LOG.md` with `outcome=partial degraded=no-agents` —
    a degraded run must never be indistinguishable from the full gate.
 
 **Substitution is degraded mode too.** Spawning another subagent type

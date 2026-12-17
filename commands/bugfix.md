@@ -231,7 +231,13 @@ git commit -m "fix([area]): [brief description]
 
 ## Completion
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent). If Step 4 spawned an agent, record the spawn counts in the `agents` object.
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=bugfix outcome=[…] model=[…]
+```
+
+If Step 4 spawned an agent, add `agent.NAME=[n]`.
 
 ```
 Bug fixed!

@@ -720,7 +720,14 @@ occur. Not counted, not backlogged, not fixed. Omit if none.]
 
 ## Completion Message
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent).
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=review phase=[N] outcome=[…] model=[…] agent.swift-generalist=[n] \
+  unused=[n] weakened=[n] critical=[n] high=[n] medium=[n] low=[n] refuted=[n]
+```
+
+Count after the second check: `refuted` is what it threw out. Leave out `unused` or `weakened` if that script didn't run.
 
 **Wording:** write the completion message per `~/.claude/swiftship-templates/_conventions/PLAIN-OUTPUT.md` (the `reader:` line in PREFERENCES.md; default plain: one plain first sentence, terms explained, a closing "You need to decide" line). Skip if the file is absent.
 

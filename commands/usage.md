@@ -108,7 +108,23 @@ lines with both escalations and findings → print
 `Not enough data yet to judge whether Opus escalation reduces findings — keep collecting.`
 Do not fabricate a correlation from a handful of runs.
 
-### 5. Recommendations (rule-based — only print rules that fire)
+### 5. Quality per phase
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh --quality [CUTOFF]
+```
+
+Show its table (drop columns that are `-` in every row), in plain words: which
+phases passed the first time (`first`), what the checks caught, and which
+phases needed several verify runs. Repeat its notes about older or unreadable
+lines. Script absent → skip this section.
+
+To compare SwiftShip versions, group the rows by `version`. With fewer than 3
+phases on either side, print `Not enough phases yet to compare versions.`
+Even with more, say "since", not "because": phases differ in size and
+difficulty.
+
+### 6. Recommendations (rule-based — only print rules that fire)
 
 | Signal | Recommendation |
 |---|---|
@@ -118,6 +134,8 @@ Do not fabricate a correlation from a handful of runs.
 | `model` field missing on most outcomes | Commands predate the model field — re-run `./install.sh` to refresh symlinks |
 | `degraded` runs present | Vendor agents into the affected project (`/apple:map` or AGENT-VENDORING.md) |
 | `general-purpose*` spawn keys on runs not flagged `degraded` | The degraded guard was bypassed — restart the session (agent definitions load at session start), vendor agents if needed, and read that run's output as below-gate |
+| Planted bugs missed in 2 or more phases | Tests are too weak: `/apple:test` on the features named in those phases' VERIFICATION.md |
+| Weakened tests without a reason in 2 or more phases | Builders are changing tests to get a pass: read those lines in VERIFICATION.md, and add a lesson with `/apple:learn` |
 | ≥10 datapoints and escalated phases show no fewer review findings | Revisit `/apple:plan` tagging criteria before adding more Opus tags |
 | ≥10 datapoints and mechanical tasks never fail verification | Evidence now supports revisiting Haiku downshift (deliberately withheld until this fires) |
 
@@ -132,6 +150,8 @@ Command mix:      [section 1]
 Outcomes:         [section 2]
 Tier adherence:   [section 3 — or "no model data yet"]
 Escalation:       [section 4 — or the not-enough-data line]
+
+Quality:          [section 5 — or "no verified phases yet"]
 
 Recommendations:
 - [only fired rules; omit the section if none fire]

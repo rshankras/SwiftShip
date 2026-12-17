@@ -12,6 +12,7 @@ commands, or moved skill-reference paths.
 
 ### Added
 
+- **Quality numbers per phase (#148).** `/apple:verify` and `/apple:review` now log what their checks found: criteria proven, planted bugs caught, flows, unused code, weakened tests and issues by severity, with the SwiftShip version. `/apple:usage` shows them per phase. Everything stays on your Mac, as before.
 - **Weakened tests are caught (#146).** A failing test can be made to pass by changing the test instead of the code. The new tested script `test-weakening.sh` compares tests with the start of the phase and lists any that were removed, skipped or check less, plus looser tolerances, re-recorded snapshots and lowered coverage or lint baselines. `/apple:verify` fails the phase on each one the spec doesn't explain, `/apple:review` reports them, and `/apple:build` is told to fix the code, not the test. Reads XCTest, Swift Testing, test plans and schemes. Tests that only moved or were renamed aren't listed.
 - **Code that nothing uses is caught (#128).** Code can compile and pass its own unit test while no screen ever uses it. The new tested script `never-wired.sh` lists types, functions and properties added in a phase that the app never uses, and says whether only tests or only previews do. `/apple:verify` fails the phase on them, unless a later phase is planned to use them; `/apple:review` lists them, and checks the whole app on a first review. It skips what the system calls (overrides, protocol methods, `@main`, `@objc`, App Intents), and marks methods that a framework protocol may call as `MAYBE`.
 - **`/apple:verify` reruns user flows from every phase (#68).** `/apple:walkthrough` now records each flow's UI test in `.planning/flows.tsv`. `verify` checks the whole list through the new tested script `flow-tests.sh`, normally from the test log it already has, so there is no second run. A flow that fails twice fails the phase, even when an earlier phase built it; one whose test was deleted, renamed or skipped is reported instead of forgotten. You're no longer asked about checks a passing flow covers, and the report marks each check 📸 (test or screenshot) or 🙋 (a person). Projects with no recorded flows work as before.
@@ -394,6 +395,8 @@ commands, or moved skill-reference paths.
 
 ### Fixed
 
+- **Usage log lines have one format (#148).** Commands wrote log lines by hand, so field names drifted and some lines couldn't be read. They now go through the new tested script `usage-log.sh`, which refuses unknown fields and free text. Existing logs are left as they are; `/apple:usage` skips and counts lines it can't read.
+- **`/apple:submit` can log its runs (#148).** It was told to, but wasn't allowed to run shell commands.
 - **`expect-red.sh` no longer accepts a run where no test ran (#142).** A missing simulator, a hung runner or a broken package counted as RED ("proven"), a mistyped Swift Testing name could count as GREEN, and real Swift Testing results could be rejected because Xcode also prints "Executed 0 tests". RED now needs a test that failed or crashed, GREEN one that passed; anything else is SETUP with the likely reason. Tested against output from real Xcode 27.3 runs.
 - **`test-times.sh` counts Xcode's parallel test runs (#142)**, which it used to record as 0 tests.
 - **`map`'s design-debt measure skipped files in folders with spaces.** It
