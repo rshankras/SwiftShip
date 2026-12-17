@@ -643,7 +643,13 @@ deliverables *work* — that is `/apple:verify`, offered below.
 
 ## Completion Message
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent). Key spawns that ran with a per-task model override as `"agent:opus"` in the `agents` object, e.g. `{"swift-generalist": 2, "swift-generalist:opus": 1}`.
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=build phase=[N] outcome=[…] tasks=[done/total] model=[…] agent.swift-generalist=[n]
+```
+
+Add one `agent.NAME=[n]` per agent type used; a spawn with a per-task model override is `agent.NAME:opus=[n]`.
 
 When all tasks and the quality gate pass:
 

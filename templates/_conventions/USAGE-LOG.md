@@ -36,43 +36,44 @@ Multi-step workflow commands: `build`, `review`, `plan`, `autonomous`,
 `verify`, `bugfix`, `test`, `ship`, `submit`. One-shot info commands
 (`help`, `progress`, `ideas`) do not log.
 
-## Outcome schema
+## How to write it
 
-Append exactly one line when the command finishes (success or not):
+At the completion step, run the script once, whether the run succeeded or not.
+Never write to the file by hand: hand-written lines drifted into different
+field names, and `/apple:usage` couldn't read them.
 
-| Field | Type | Notes |
-|---|---|---|
-| `ts` | string | ISO 8601 UTC |
-| `event` | string | always `"outcome"` |
-| `cmd` | string | command name without prefix, e.g. `"build"` |
-| `project` | string | basename of the working directory |
-| `phase` | number | omit if not phase-scoped |
-| `outcome` | string | `completed` \| `blocked` \| `partial` \| `cancelled` |
-| `model` | string | session model short name from the system prompt, lowercase, e.g. `"sonnet-5"`, `"opus-4-8"`, `"fable-5"`; omit if unknown. Subagents are always Sonnet (tracked via `agents`); this is the model the command itself ran on |
-| `blocked_on` | string | only when blocked: `manual-task` \| `critical-finding` \| `build-failure` \| `verify-failure` \| `other` |
-| `tasks_done`, `tasks_total` | number | build/autonomous only |
-| `agents` | object | spawn counts by agent, e.g. `{"swift-generalist": 3, "swiftui-builder": 1}`. A spawn that ran with a per-call model override is keyed `"agent:model"`, e.g. `{"swift-generalist": 2, "swift-generalist:opus": 1}` (see MODEL-TIERS.md "Per-spawn overrides") |
-| `degraded` | string | only when the run fell below full capability: `no-agents` (pinned agents unavailable in this environment — see AGENT-VENDORING.md). Pair with `outcome: "partial"` for review |
-| `findings` | object | review only, post-verification: `{"critical": 0, "high": 2, "medium": 5, "refuted": 1}` |
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh \
+  cmd=build phase=3 outcome=completed tasks=4/4 model=sonnet-5-5 \
+  agent.swift-generalist=3 agent.swiftui-builder=1
+```
 
-Omit fields that don't apply. Keep the line under ~250 chars.
+It adds the time, project and SwiftShip version itself. If it refuses the
+line (exit 2), it says which field is wrong: correct it and run it once more,
+then carry on either way. Script absent → skip silently.
+
+## Fields
+
+`usage-log.sh --fields` prints them all with the values they accept; the
+script is the only definition. Leave out any field that doesn't apply, and any
+check that didn't run: a 0 means "checked, found none".
+
+- `outcome` is how the **run** ended; `result` (verify) is what it **found**.
+  A verify that finished and found a broken feature is
+  `outcome=completed result=fail`.
+- `model` is the session model from the system prompt that the command itself
+  ran on. Subagents are recorded through `agent.NAME`.
+- `agent.NAME:opus` is a spawn with a per-call model override (see
+  MODEL-TIERS.md "Per-spawn overrides").
+- `degraded=no-agents`: pinned agents were unavailable (see
+  AGENT-VENDORING.md). Pair it with `outcome=partial` for review.
 
 **`blocked` vs `partial`:** a run that stops **waiting on something** — a
 manual task, a Critical finding, a broken build — is `blocked` (+ `blocked_on`),
-even if tasks completed first (`tasks_done` carries the progress). `partial`
+even if tasks completed first (`tasks` carries the progress). `partial`
 is for runs that **finished** but delivered less than full capability (e.g. a
 degraded review). A build paused on a manual task is `blocked`/`manual-task`,
 never `partial`.
-
-## How to write it
-
-One Bash append at the completion step — never rewrite the file, never read it
-back during a run. Let the shell stamp `ts` (never guess or use a placeholder
-time):
-
-```bash
-printf '{"ts":"%s","event":"outcome","cmd":"build","project":"StudySpark","phase":3,"outcome":"completed","model":"sonnet-5","tasks_done":4,"tasks_total":4,"agents":{"swift-generalist":3,"swiftui-builder":1}}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> ~/.claude/swiftship-usage.jsonl
-```
 
 ## Rules
 

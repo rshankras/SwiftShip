@@ -112,7 +112,11 @@ build number, submission time, IAP state) and suggest `/apple:testflight` (beta)
 
 ## Completion Message
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent).
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=ship outcome=[…] model=[…]
+```
 
 ```
 🚀 Ship complete — [version] ([build])

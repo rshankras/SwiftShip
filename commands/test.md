@@ -154,7 +154,11 @@ git commit -m "test([area]): add tests for [target]
 
 ## Completion Message
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent).
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=test outcome=[…] model=[…]
+```
 
 ```
 🧪 Tests generated for [target]

@@ -691,7 +691,15 @@ If checks fail:
 
 ## Completion Message
 
-Before printing the completion message, append one `"event":"outcome"` line to the usage ledger per `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md` (skip silently if the convention file is absent).
+Before printing the completion message, log the run (fields and rules: `~/.claude/swiftship-templates/_conventions/USAGE-LOG.md`; skip silently if the script is absent):
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/usage-log.sh cmd=verify phase=[N] outcome=completed result=[pass|partial|fail] model=[…] \
+  criteria=[proven/total] planted=[caught/planted] flows=[passed/recorded] \
+  unused=[n] weakened=[n] critical=[n] high=[n] medium=[n] low=[n]
+```
+
+Take the numbers from the report you just wrote: `unused` counts 3.7e's confirmed items, `weakened` counts 3.7f's lines with no reason in the spec. Leave out any check that didn't run; never write 0 for it.
 
 **Wording:** write the completion message per `~/.claude/swiftship-templates/_conventions/PLAIN-OUTPUT.md` (the `reader:` line in PREFERENCES.md; default plain: one plain first sentence, terms explained, a closing "You need to decide" line). Skip if the file is absent.
 

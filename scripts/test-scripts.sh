@@ -385,6 +385,49 @@ edit 's/        XCTAssertEqual(store.count, 1)/        \/\/ saved once\
 echo 85 > "$TW/.coverage-baseline"; edit 's/0.99/0.999/'; clean "stricter baselines and tolerances are fine"
 tw no-such-commit; [ $rc = 2 ] && ok "test-weakening: unknown commit is exit 2" || bad "test-weakening: unknown commit: $rc"
 
+# --- usage-log.sh (#148) ----------------------------------------------------------
+UH="$WORK/uh"; UF="$UH/.claude/swiftship-usage.jsonl"; mkdir -p "$UH/My App"
+ul() { out=$(cd "$UH/My App" && HOME="$UH" bash "$SCRIPTS/usage-log.sh" "$@" 2>&1); rc=$?; last=$(tail -1 "$UF" 2>/dev/null); }
+wrote() { [ $rc = 0 ] || { bad "usage-log: $1: exit $rc: $out"; return; }; expect "usage-log: $1" "$last" "$2"; }
+refused() { local d="$1" want="$2" n; shift 2; n=$(cat "$UF" 2>/dev/null | wc -l); ul "$@"
+  if [ $rc = 2 ] && [ "$(cat "$UF" 2>/dev/null | wc -l)" = "$n" ]; then expect "usage-log: $d" "$out" "$want"; else bad "usage-log: $d: exit $rc, or a line was written: $out"; fi; }
+ul cmd=build phase=1b outcome=completed tasks=4/6 model=claude-opus-5.5 agent.swift-generalist=3 agent.swift-generalist:opus=1
+wrote "project folder with a space" '"project":"My App"'
+wrote "phase like 1b, tasks as numbers" '"phase":"1b","project":"My App","tasks_done":4,"tasks_total":6'
+wrote "agents, with a model override" '"agents":{"swift-generalist":3,"swift-generalist:opus":1}'
+wrote "model name tidied" '"model":"opus-5-5"'
+refused "unknown field" "unknown field 'automated'" cmd=verify outcome=completed result=pass automated=7/7
+refused "free text" "unknown field 'note'" cmd=build outcome=completed "note=waiting for the client"
+refused "wrong value" "outcome=pass: expected" cmd=verify outcome=pass
+refused "text in a known field" "model=" cmd=build outcome=completed "model=opus for My Client"
+refused "second line smuggled in" "phase=" cmd=build outcome=completed "phase=1
+{}"
+refused "more done than there were" "can't be larger" cmd=verify outcome=completed result=pass criteria=5/4
+refused "field of another command" "doesn't belong to cmd=build" cmd=build outcome=completed planted=1/1
+refused "verify without a result" "verify needs a result" cmd=verify outcome=completed
+refused "blocked without a reason" "needs blocked_on" cmd=build outcome=blocked
+printf '%s\n' '{"ts":"2026-01-01T00:00:00Z","command":"verify","event":"outcome","phase":"3","result":"partial"}' 'not json' '{"ts":"2026-01-02T00:00:00Z","event":"outcome","cmd":"verify","project":"Old","phase":1,"outcome":"completed"}' > "$UF"
+ul cmd=verify phase=2 outcome=completed result=fail criteria=3/4 planted=1/2 weakened=1 high=2
+ul cmd=verify phase=2 outcome=completed result=pass criteria=4/4 planted=2/2 flows=0/0 unused=0 weakened=0
+ul cmd=review phase=2 outcome=completed high=1 medium=3 refuted=2
+before=$(cksum < "$UF"); ul --quality
+row=$(printf '%s\n' "$out" | grep '^My App' | cut -f1,2,5-)
+[ "$row" = "My App	2	2	fail	pass	4/4	2/2	0/0	0	0	0/1/3" ] && ok "usage-log: one row per phase, first and last result" || bad "usage-log: quality row: $row"
+expect "usage-log: older run without numbers" "$(printf '%s\n' "$out" | grep '^Old')" "1	-	-	-	-	-	-	-	-"
+expect "usage-log: unreadable lines counted" "$out" "2 lines couldn't be read"
+[ "$before" = "$(cksum < "$UF")" ] && ok "usage-log: the report doesn't change the log" || bad "usage-log: report changed the log"
+ul --quality 2026-06-01T00:00:00Z; case "$out" in *Old*) bad "usage-log: since ignored" ;; *) ok "usage-log: since a date" ;; esac
+rm "$UF"; mkdir "$UF"; ul cmd=plan outcome=completed; [ $rc = 0 ] && [ -z "$out" ] && ok "usage-log: a log that can't be written stops nothing" || bad "usage-log: unwritable log: $rc: $out"
+rmdir "$UF"
+# Every documented call uses real fields: fill in the placeholders and run it.
+calls=0
+for f in "$REPO_DIR"/commands/*.md "$REPO_DIR"/templates/_conventions/USAGE-LOG.md; do
+  call=$(awk '/usage-log\.sh (\\|cmd=)/ { on = 1 } on { print; if ($0 !~ /\\$/) exit }' "$f" | sed -e 's/.*usage-log\.sh//' -e 's/\\$//' -e 's/outcome=\[…\]/outcome=completed/' -e 's/model=\[…\]/model=sonnet-5-5/' -e 's/\[pass|partial|fail\]/pass/' -e 's/\[[a-z]*\/[a-z]*\]/1\/1/g' -e 's/\[[Nn]\]/1/g' | tr '\n' ' ')
+  [ -n "$(printf %s "$call" | tr -d ' ')" ] || continue
+  calls=$((calls + 1)); ul $call; [ $rc = 0 ] && ok "usage-log: call in $(basename "$f")" || bad "usage-log: call in $(basename "$f"): $out"
+done
+[ $calls = 10 ] && ok "usage-log: all 10 documented calls tried" || bad "usage-log: expected 10 documented calls (9 commands and the convention), found $calls"
+
 # --- check-frontmatter.sh (#109) ------------------------------------------------
 if command -v ruby >/dev/null; then
   bash "$REPO_DIR/scripts/check-frontmatter.sh" "$FIX/frontmatter/good.md" >/dev/null && ok "frontmatter: quoted hint passes" || bad "frontmatter: good.md should pass"
