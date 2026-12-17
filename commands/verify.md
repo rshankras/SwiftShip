@@ -419,6 +419,38 @@ the user to update it, and skip this check. It can't see a test that was
 added and then loosened within the same phase; planted bugs (3.7d) cover
 the riskiest of those.
 
+### 3.7g Old Data Still Opens
+
+People who update the app bring the data their old version saved. Rules and
+test templates: `~/.claude/swiftship-templates/_conventions/OLD-DATA.md`.
+
+```bash
+# [base] = the commit just before this phase's first task commit, as in 3.7e
+bash ~/.claude/swiftship-templates/_scripts/old-data.sh changed [base]
+```
+
+- `SAMPLE … tested`: those tests ran in 3.2; confirm they ran and passed, by
+  name. A failure or crash is a **Critical** issue and the phase is **FAIL**:
+  the next update would break or empty existing users' data. Fix the model or
+  add a migration, never the sample. `no test opens it` or `ignored by git` →
+  Medium issue.
+- `STORED` with exit 0: the change is covered. Check that the tests also read
+  the changed fields.
+- `STORED` with exit 1 (`MISSING`): saved data changed and nothing proves old
+  data survives. Make the sample from the last release's code now, as
+  OLD-DATA.md describes. Can't (the old version doesn't build, or unattended)
+  → High issue, and the phase is **PARTIAL** at best. Describe each `STORED`
+  line in plain words.
+- `MAYBE`: is that Codable type written to disk or UserDefaults? Yes → treat
+  it like `STORED`. Only sent over the network → ignore.
+- "No release tag yet": record "—". If the app is on the App Store anyway,
+  its releases aren't tagged: ask which commit was the last one, or record it
+  as a gap when unattended.
+
+Exit 2 means it couldn't run: record "not run" with its reason. Script
+missing → SwiftShip is out of date: tell the user to update it, and skip this
+check.
+
 ## Step 3.8: Optional handoff — run the app and screenshot
 
 Before relying on the user's memory in the manual UAT below, try to **show the
@@ -555,6 +587,7 @@ Create `.planning/VERIFICATION.md`:
 | Design DoD | ✅/❌/— | [n of m screens pass; — if the phase touched no views] |
 | Test speed | ✅/⚠️/— | [n s for n tests (last time n s); ⚠️ = slower by >25%, or a test over 10 s; never fails] |
 | Tests can fail | ✅/❌/— | [n of m red then green; planted bugs n of m caught; — if no criterion tests] |
+| Old data opens | ✅/❌/⚠️/— | [samples tested: versions; saved types that changed; — if nothing is saved or no release yet] |
 | Old tests kept | ✅/❌/— | [n changes to existing tests, n without a reason in the spec: names; — if not run] |
 | Nothing unused | ✅/❌/— | [n new pieces of code checked, n never used: names; — if not run] |
 
@@ -656,7 +689,7 @@ only from what already exists:
 2. **Choices the agents made:** the `<decision>` lines in PLAN.md (chose /
    instead of / why). None → "None: the plan decided everything."
 3. **Proof:** spec coverage (Step 2), flows still working (3.2b), tests that can fail (3.7d), nothing unused (3.7e), old tests
-   kept (3.7f), test
+   kept (3.7f), old data opens (3.7g), test
    speed (3.2), lint and coverage (3.5, 3.6), design since the pin (3.7c). One line each, in
    plain numbers.
 4. **Problems found:** this phase's `.planning/REVIEW.md` counts by

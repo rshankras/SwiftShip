@@ -428,6 +428,69 @@ for f in "$REPO_DIR"/commands/*.md "$REPO_DIR"/templates/_conventions/USAGE-LOG.
 done
 [ $calls = 10 ] && ok "usage-log: all 10 documented calls tried" || bad "usage-log: expected 10 documented calls (9 commands and the convention), found $calls"
 
+# --- old-data.sh (#147) -----------------------------------------------------------
+OD="$WORK/od"; mkdir -p "$OD/App" "$OD/AppTests"
+odgit() { git -C "$OD" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+od() { out=$(cd "$OD" && bash "$SCRIPTS/old-data.sh" "$@" 2>&1); rc=$?; }
+odis() { [ $rc = "$2" ] && ok "old-data: $1" || bad "old-data: $1: wanted exit $2, got $rc: $out"; }
+ohas() { expect "old-data: $1" "$out" "$2"; }
+ohasnt() { case "$out" in *"$2"*) bad "old-data: $1: found '$2' in: $out" ;; *) ok "old-data: $1" ;; esac; }
+swap() { sed -i.bak "$1" "$OD/App/Models.swift"; rm -f "$OD/App/Models.swift.bak"; }
+cat > "$OD/App/Models.swift" <<'SW'
+@Model public final class Note {
+    var title: String
+    @Attribute(.unique) var key: String
+    var style: Style
+    var pinned = false { didSet { touch() } }
+    var stars: Int { didSet { touch() } }
+    @Transient var cache: Int = 0
+    var short: String { title }
+    func rename() { var local: Int = 1; _ = local }
+    init(title: String) { self.title = title }
+}
+struct Style: Sendable { var color: String; var marks: [UUID] }
+extension Style: Codable {}
+struct Settings: Codable { var sound: Bool }
+struct Row { var height: Int }
+SW
+odgit init -q; odgit add -A; odgit commit -qm one
+swap 's/    var title: String$/    var name: String/'; od changed HEAD; odis "no release yet, nothing to lose" 0; odgit checkout -q -- .
+odgit tag v1.0.0; od changed HEAD; odis "nothing changed" 0
+ohas "last release without a sample is mentioned" "MISSING	1.0.0"
+swap 's/var cache: Int = 0/var cache: String = ""/; s/var short: String { title }/var brief: String { title }/; s/var local: Int = 1/var local: Int = 2/; s/var height: Int/var width: Int/; s|^    init|    // saved as is\
+    init|'
+od changed HEAD; ohasnt "transient, computed, local and unsaved changes ignored" "STORED"; odgit checkout -q -- .
+swap 's/    var title: String$/    var name: String/'; od changed HEAD; odis "a saved property changed, no sample" 1
+ohas "names the change" "STORED	Note	App/Models.swift	- var title: String; + var name: String"; odgit checkout -q -- .
+swap 's/marks: \[UUID\]/marks: [String]/'; od changed HEAD
+ohas "a struct stored inside a model" "STORED	Style	App/Models.swift	- var marks: [UUID]; + var marks: [String]"; odgit checkout -q -- .
+swap 's/pinned = false/pinned: Int = 0/'; od changed HEAD; ohas "a property with an observer is saved" "+ var pinned: Int"; swap 's/stars: Int/stars: Double/'; od changed HEAD; ohas "an observer without a default value" "+ var stars: Double"; odgit checkout -q -- .
+swap 's/@Attribute(.unique) //'; od changed HEAD; ohas "an attribute changed" "- @Attribute(.unique) var key: String; + var key: String"; odgit checkout -q -- .
+swap 's/final class Note/final class Memo/'; od changed HEAD; ohas "a renamed model" "STORED	Note	App/Models.swift	removed or renamed"; odgit checkout -q -- .
+swap 's/var sound: Bool/var sound: Int/'; od changed HEAD; odis "a Codable type alone doesn't fail" 0; ohas "a Codable type is MAYBE" "MAYBE	Settings"; odgit checkout -q -- .
+mkdir "$OD/App/Data"; mv "$OD/App/Models.swift" "$OD/App/Data/M.swift"; od changed HEAD; ohasnt "a model moved to another file is fine" "STORED"; mv "$OD/App/Data/M.swift" "$OD/App/Models.swift"
+echo 'enum V2: VersionedSchema { }' > "$OD/App/V2.swift"; od changed HEAD; ohas "new schema version" "STORED	V2	App/V2.swift	new schema version"; rm "$OD/App/V2.swift"
+swap 's/    var title: String$/    var name: String/'; mkdir "$OD/AppTests/OldData"; echo x > "$OD/AppTests/OldData/1.0.0.store"
+od changed HEAD; odis "a sample no test opens doesn't count" 1; ohas "says no test opens it" "SAMPLE	1.0.0	AppTests/OldData/1.0.0.store	no test opens it"
+echo '// "1.0.0"' > "$OD/AppTests/OldDataTests.swift"; od changed HEAD; odis "a version in a comment doesn't count" 1
+echo 'let sample = url("1.0.0")' > "$OD/AppTests/OldDataTests.swift"; od changed HEAD; odis "a tested sample covers the change" 0
+echo '*.store' > "$OD/.gitignore"; od changed HEAD; odis "a sample git ignores doesn't count" 1; rm "$OD/.gitignore"
+odgit add AppTests; odgit stash -q -- App; odgit commit -qm sample; echo 'let x = 1' > "$OD/App/X.swift"; odgit add -A; odgit commit -qm x; odgit tag 1.10.0; odgit tag 1.9.0 HEAD~1; odgit stash pop -q
+od changed HEAD; odis "an older sample counts while saved types stayed the same" 0
+odgit add -A; odgit commit -qm renamed; odgit tag 1.11.0; swap 's/var name: String/var label: String/'; od changed HEAD
+odis "an older sample doesn't count once they changed" 1; ohas "versions sorted as numbers" "MISSING	1.11.0"
+od changed nope; odis "unknown commit" 2
+if command -v sqlite3 >/dev/null; then
+  DB="$WORK/s.store"; sqlite3 "$DB" "PRAGMA journal_mode=WAL; CREATE TABLE Z_PRIMARYKEY(Z_ENT INTEGER, Z_NAME VARCHAR); INSERT INTO Z_PRIMARYKEY VALUES(1,'Note'),(2,'Tag'),(16001,'CHANGE'); CREATE TABLE ZNOTE(Z_PK INTEGER, Z_ENT INTEGER, Z_OPT INTEGER, ZTITLE VARCHAR, ZDUE TIMESTAMP); CREATE TABLE ZTAG(Z_PK INTEGER, ZNAME VARCHAR); INSERT INTO ZNOTE VALUES(1,1,1,'a',NULL);" >/dev/null
+  before=$(cksum < "$DB"); od pack "$DB" "$OD/AppTests/OldData/2.0.store"; odis "pack reports empty parts" 1
+  ohas "pack: model with no rows" "EMPTY	Tag	no rows"; ohas "pack: field never set" "EMPTY	Note	DUE is never set"; ohasnt "pack: history isn't a model" "CHANGE"
+  [ "$(sqlite3 "$OD/AppTests/OldData/2.0.store" 'SELECT ZTITLE FROM ZNOTE; PRAGMA journal_mode;' | tr '\n' ' ')" = "a delete " ] && ok "old-data: pack writes one complete file" || bad "old-data: packed file is incomplete"
+  [ "$before" = "$(cksum < "$DB")" ] && ok "old-data: pack leaves the store alone" || bad "old-data: pack changed the store"
+  od pack "$DB" "$OD/AppTests/OldData/2.0.store"; odis "pack never replaces a sample" 2
+  echo text > "$WORK/n.store"; od pack "$WORK/n.store" "$WORK/o.store"; odis "pack refuses a file that isn't a store" 2
+  sqlite3 "$DB" "DELETE FROM ZNOTE"; od pack "$DB" "$WORK/o.store"; odis "pack refuses an empty store" 2
+fi
+
 # --- check-frontmatter.sh (#109) ------------------------------------------------
 if command -v ruby >/dev/null; then
   bash "$REPO_DIR/scripts/check-frontmatter.sh" "$FIX/frontmatter/good.md" >/dev/null && ok "frontmatter: quoted hint passes" || bad "frontmatter: good.md should pass"

@@ -28,6 +28,7 @@ Second opinion: [n high-stakes tasks checked: n agreed, n disagreed (you kept / 
 - **Promised features:** [n of m] proven by a check ([n] gaps: [names])
 - **Flows still work:** [n of m] user journeys passed, [k] from earlier phases ([none recorded])
 - **Tests can fail:** [n of m] tests failed before the code and pass now; planted bugs [n of m] caught
+- **Old data opens:** [existing users keep their data: checked with samples from … | not proven: why | nothing saved, or no release yet]
 - **Old tests kept:** [no existing test was weakened | n changed because the spec changed: names | n without a reason: names]
 - **Nothing unused:** [every new piece of code is used by the app | n built but never used: names]
 - **Test speed:** [n s for n tests (last time n s) | ⚠ n% slower: slowest is [test] ([n] s)]
