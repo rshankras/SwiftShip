@@ -222,6 +222,7 @@ Some commands can act directly on an external service (push App Store metadata v
 - `design-compare.sh` (`verify`)
 - `folder-imports.sh` (`map`): which frameworks each folder uses, for suggesting folder rules (#116)
 - `test-times.sh` (`verify`): times the suite, appends `.planning/test-times.tsv`, keeps the slowest tests for `debt tests`, warns (never fails) on a >25% / ≥5 s slowdown or a test over 10 s (#114)
+- `never-wired.sh` (`verify`, `review`): new types, functions and properties that nothing in the app uses, matched by name; stays silent when unsure (#128)
 - `flow-tests.sh` (`verify`): checks every flow test recorded in `.planning/flows.tsv` by `walkthrough`, from all phases, by reading a finished run's log or running just those tests (#68)
 - `expect-red.sh` (`build`, `verify`, `map`): runs tests in a throwaway git worktree with new tests copied in, or a planted bug swapped in, and reports whether they went red (#111)
 
