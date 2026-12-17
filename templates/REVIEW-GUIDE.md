@@ -26,6 +26,7 @@ Second opinion: [n high-stakes tasks checked: n agreed, n disagreed (you kept / 
 ## 3. Proof that it works
 
 - **Promised features:** [n of m] proven by a check ([n] gaps: [names])
+- **Flows still work:** [n of m] user journeys passed, [k] from earlier phases ([none recorded])
 - **Tests can fail:** [n of m] tests failed before the code and pass now; planted bugs [n of m] caught
 - **Test speed:** [n s for n tests (last time n s) | ⚠ n% slower: slowest is [test] ([n] s)]
 - **Code rules (lint):** [no new problems | n new]; **test coverage:** [x]% ([kept | dropped] vs the agreed minimum)

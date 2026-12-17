@@ -80,6 +80,16 @@ Planted bugs: [n of m] caught.
 - [ ] `testName1` - [Failure reason]
 - [ ] `testName2` - [Failure reason]
 
+### Flows Still Work
+
+<!-- /apple:verify 3.2b: every flow in .planning/flows.tsv, from all phases. -->
+
+[n of m] flows passed, [k] of them from earlier phases.
+
+| Flow (phase/id) | Goal | Result | Test |
+|-----------------|------|--------|------|
+| [1/F1] | [Save a note and reopen it] | ✅ / ❌ / ⚠️ Not run | [AppUITests/NoteFlowTests/testF1SaveNote] |
+
 ### File Verification
 
 | Expected File | Status | Path |
@@ -130,33 +140,35 @@ never fail the phase.
 
 ## Manual Checks (UAT)
 
+Evidence: 📸 a flow test or screenshot showed it · 🙋 a person confirmed it
+
 ### UI/UX Verification
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| [Screen 1] renders | ✅/❌/⚠️ | [Notes] |
-| [Screen 2] renders | ✅/❌/⚠️ | [Notes] |
-| Navigation works | ✅/❌/⚠️ | [Notes] |
-| Dark mode | ✅/❌/⚠️ | [Notes] |
-| Dynamic type | ✅/❌/⚠️ | [Notes] |
+| Component | Status | Evidence | Notes |
+|-----------|--------|----------|-------|
+| [Screen 1] renders | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| [Screen 2] renders | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| Navigation works | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| Dark mode | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| Dynamic type | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
 
 ### Functionality Verification
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| [Core feature 1] | ✅/❌/⚠️ | [Notes] |
-| [Core feature 2] | ✅/❌/⚠️ | [Notes] |
-| Data persistence | ✅/❌/⚠️ | [Notes] |
-| Error handling | ✅/❌/⚠️ | [Notes] |
+| Feature | Status | Evidence | Notes |
+|---------|--------|----------|-------|
+| [Core feature 1] | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| [Core feature 2] | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| Data persistence | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
+| Error handling | ✅/❌/⚠️ | 📸/🙋 | [Notes] |
 
 ### Platform Integration
 
-| Integration | Status | Notes |
-|-------------|--------|-------|
-| Widgets | ✅/❌/⚠️/N/A | [Notes] |
-| App Intents | ✅/❌/⚠️/N/A | [Notes] |
-| Notifications | ✅/❌/⚠️/N/A | [Notes] |
-| HealthKit | ✅/❌/⚠️/N/A | [Notes] |
+| Integration | Status | Evidence | Notes |
+|-------------|--------|----------|-------|
+| Widgets | ✅/❌/⚠️/N/A | 📸/🙋 | [Notes] |
+| App Intents | ✅/❌/⚠️/N/A | 📸/🙋 | [Notes] |
+| Notifications | ✅/❌/⚠️/N/A | 📸/🙋 | [Notes] |
+| HealthKit | ✅/❌/⚠️/N/A | 📸/🙋 | [Notes] |
 
 ---
 

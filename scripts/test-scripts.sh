@@ -224,6 +224,35 @@ out=$(cd "$T" && TEST_TIMES_SECONDS=1 bash "$SCRIPTS/test-times.sh" 5 -- bash "$
 expect "test-times: Xcode's parallel-run lines counted" "$out" "Tests took 1 s for 2 tests"
 expect "test-times: parallel-run test name and time kept" "$out" "  11.2 s  NoteTests/loads()"
 
+# --- flow-tests.sh (#68) ----------------------------------------------------------
+FL="$WORK/flows"; mkdir -p "$FL/.planning"
+flow() { out=$(cd "$FL" && bash "$SCRIPTS/flow-tests.sh" "$@" 2>&1); rc=$?; }
+rcis() { [ $rc = "$1" ] && ok "flow-tests: $2" || bad "flow-tests: $2: wanted exit $1, got $rc: $out"; }
+: > "$WORK/f.log"; flow --log "$WORK/f.log"; rcis 3 "no flows recorded is not a failure"
+flow --log "$WORK/no-such.log"; rcis 4 "a missing log is reported"
+printf 'phase\tflow\tgoal\ttest\n1\tF1\tSave a note\tMy App UITests/NoteFlowTests/testF1Save\n3\tF1\tShare a note\tMy App UITests/ShareFlowTests/testF1Share\n' > "$FL/.planning/flows.tsv"
+S1="Test Case '-[My_App_UITests.NoteFlowTests testF1Save]'"; S2="Test Case '-[My_App_UITests.ShareFlowTests testF1Share]'"
+printf "%s started.\n%s passed (7.7 seconds).\n%s passed (9.1 seconds).\n" "$S1" "$S1" "$S2" > "$WORK/f.log"
+flow --log "$WORK/f.log"; rcis 0 "all flows pass"
+expect "flow-tests: same id in two phases kept apart" "$out" "PASS	3/F1	Share a note"
+printf "%s failed (7.7 seconds).\n%s passed (9.1 seconds).\n" "$S1" "$S2" > "$WORK/f.log"
+flow --log "$WORK/f.log"; rcis 1 "a flow from an earlier phase that breaks is a failure"
+expect "flow-tests: names the broken flow" "$out" "FAIL	1/F1	Save a note"
+printf "%s started.\n%s passed (9.1 seconds).\nTest Case '-[My_App_UITests.NoteFlowTests testF1SaveDraft]' passed (1.0 seconds).\n" "$S1" "$S2" > "$WORK/f.log"
+flow --log "$WORK/f.log"; rcis 2 "a flow with no result is not a pass (similar test name ignored)"
+expect "flow-tests: names the missing flow" "$out" "NOT-RUN	1/F1	Save a note"
+printf "Test case 'NoteFlowTests.testF1Save()' passed on 'Clone 1 of iPhone 18 Pro - App (12)' (7.7 seconds)\nTest case 'ShareFlowTests/testF1Share()' failed on 'Clone 2 of iPhone 18 Pro - App (13)' (9.1 seconds)\nTest case 'ShareFlowTests/testF1Share()' passed on 'Clone 2 of iPhone 18 Pro - App (13)' (9.1 seconds)\n" > "$WORK/f.log"
+flow --log "$WORK/f.log"; rcis 1 "parallel-run lines read; a pass on retry doesn't hide a failure"
+cat > "$WORK/fake-xcode.sh" <<FAKE
+printf '%s\n' "\$@" > "$WORK/args.txt"
+echo "$S1 passed (1.0 seconds)."; echo "$S2 passed (1.0 seconds)."
+FAKE
+flow -- bash "$WORK/fake-xcode.sh" test; rcis 0 "runs the flow tests itself"
+expect "flow-tests: target name with spaces stays one argument" "$(cat "$WORK/args.txt")" "-only-testing:My App UITests/NoteFlowTests/testF1Save"
+expect "flow-tests: parallel testing turned off" "$(tr '\n' ' ' < "$WORK/args.txt")" "-parallel-testing-enabled NO"
+printf '1 F1 Save a note NoteFlowTests\n' > "$FL/.planning/flows.tsv"
+flow --log "$WORK/f.log"; rcis 4 "a malformed row is reported, not skipped"
+
 # --- check-frontmatter.sh (#109) ------------------------------------------------
 if command -v ruby >/dev/null; then
   bash "$REPO_DIR/scripts/check-frontmatter.sh" "$FIX/frontmatter/good.md" >/dev/null && ok "frontmatter: quoted hint passes" || bad "frontmatter: good.md should pass"

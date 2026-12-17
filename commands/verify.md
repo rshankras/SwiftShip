@@ -68,8 +68,8 @@ checkable criteria (older plan)", and turn your Step 1 statements into
 the manual checks in Step 4.
 
 Then build the checklist. Each criterion becomes a check of its proof type:
-`test` runs in 3.2 (name the tests), `lint` in 3.5, `flow` through
-`/apple:walkthrough` results or Step 4, `manual` in Step 4 (ask it as
+`test` runs in 3.2 (name the tests), `lint` in 3.5, `flow` in 3.2b (Step 4
+only when the flow has no test), `manual` in Step 4 (ask it as
 written: "Given …, when you …, do you see …?"). Gaps go straight to
 Issues Found.
 
@@ -112,7 +112,7 @@ Run the suite through the timing script, so test speed is tracked phase
 by phase (#114):
 
 ```bash
-bash ~/.claude/swiftship-templates/_scripts/test-times.sh [N] -- \
+bash ~/.claude/swiftship-templates/_scripts/test-times.sh [N] --log "${TMPDIR:-/tmp}/swiftship-verify.log" -- \
   xcodebuild test -scheme [SchemeName] -destination 'platform=macOS'
 ```
 
@@ -132,6 +132,40 @@ ones: an app launch per UI test, copied tests that could be one test with a
 list of inputs (`@Test(arguments:)`), real network calls or waits
 (`sleep`, fixed timeouts) instead of fakes. See the "Keep tests fast" rules
 in `~/.claude/swiftship-skills/testing/SKILL.md`.
+
+### 3.2b Flows Still Work (this phase and every earlier one)
+
+A new phase can break a journey an earlier phase proved. `/apple:walkthrough`
+records each flow's UI test in `.planning/flows.tsv`, and the list grows phase
+by phase. Check **all** of it, not just this phase:
+
+```bash
+# The suite above usually ran them already: read its log, no second run.
+bash ~/.claude/swiftship-templates/_scripts/flow-tests.sh --log "${TMPDIR:-/tmp}/swiftship-verify.log"
+```
+
+It prints `PASS`, `FAIL` or `NOT-RUN` per flow (`1/F2` is flow F2 of phase 1).
+If any are `NOT-RUN` (the UI tests aren't in that scheme or test plan), run
+just the flow tests, on a simulator:
+
+```bash
+bash ~/.claude/swiftship-templates/_scripts/flow-tests.sh -- \
+  xcodebuild test -scheme [SchemeName] -destination 'platform=iOS Simulator,name=[device]'
+```
+
+| Result | Do |
+|--------|----|
+| Every flow `PASS` | Record each as 📸 test-verified; Step 4 doesn't ask about them again |
+| `FAIL` | Rerun that one test by name, once. Fails again → High issue and the phase is **FAIL**, whichever phase the flow came from. Passes → Medium issue "unreliable test", with both results |
+| Still `NOT-RUN` | The test was deleted, renamed or skipped, so the flow is unprotected: Medium issue (High for a `priority="critical"` flow), phase **PARTIAL** |
+| Exit 3, nothing recorded | This phase has `<flows>` → gap in 3.7. Otherwise record "Flows: —" |
+
+**A flow that changed on purpose** (the spec says so) gets its test updated,
+and its row kept. Remove a row only when the feature itself is gone, and say
+so in the report. Never edit a flow's test or row just to get a pass.
+
+If the script is missing, SwiftShip is out of date: tell the user to update
+it, and ask about the flows in Step 4 as before.
 
 ### 3.3 File Existence
 
@@ -204,6 +238,10 @@ confirm they exist where they should:
   baselines). A view-touching phase whose screens have no snapshot coverage
   is a flagged gap → suggest `testing/snapshot-test-setup` — compile + tests
   cannot see clipped, invisible, or crushed UI; only a pixel diff can.
+- If this phase's PLAN.md has `<flows>`, every flow id needs a row for this
+  phase in `.planning/flows.tsv`. A missing one is a flagged gap → suggest
+  `/apple:walkthrough [flow-id]`: no test drives that journey, so no later
+  phase can notice when it breaks.
 
 ### 3.7b Design-System Definition of Done (UI phases)
 
@@ -343,7 +381,13 @@ with the procedure in
 
 ## Step 4: Manual Verification (UAT)
 
-Walk the user through manual checks ONE AT A TIME.
+**Ask only what a test can't answer.** Match each manual check to a flow in
+`.planning/flows.tsv`. If that flow passed in 3.2b and its steps cover the
+check, record it as 📸 and don't ask. Ask the user (🙋) about everything else,
+and always about what a UI test can't judge: whether an action is easy to
+find, how it feels, sound, haptics and real devices. When unsure, ask.
+
+Walk the user through the remaining checks ONE AT A TIME.
 
 For each manual check:
 
@@ -444,6 +488,7 @@ Create `.planning/VERIFICATION.md`:
 |-------|--------|-------|
 | Build | ✅/❌ | [notes] |
 | Tests | ✅/❌ | [notes] |
+| Flows | ✅/❌/⚠️/— | [n of m flows still work, including [k] from earlier phases; — if none recorded] |
 | Files exist | ✅/❌ | [notes] |
 | Code quality | ✅/❌ | [notes] |
 | Lint | ✅/❌/— | [— if no .swiftlint.yml] |
@@ -495,10 +540,12 @@ Planted bugs: [2 of 2] caught.
 
 ## Manual Checks (UAT)
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| [Feature 1] | ✅/❌/⚠️ | [notes] |
-| [Feature 2] | ✅/❌/⚠️ | [notes] |
+📸 = a flow test or screenshot showed it · 🙋 = a person confirmed it
+
+| Feature | Status | Evidence | Notes |
+|---------|--------|----------|-------|
+| [Feature 1] | ✅/❌/⚠️ | 📸 [1/F2 `testF2EditNote`] | [notes] |
+| [Feature 2] | ✅/❌/⚠️ | 🙋 | [notes] |
 
 ## Issues Found
 
@@ -547,7 +594,7 @@ only from what already exists:
    from this phase's task commits (`Completed task` in the message).
 2. **Choices the agents made:** the `<decision>` lines in PLAN.md (chose /
    instead of / why). None → "None: the plan decided everything."
-3. **Proof:** spec coverage (Step 2), tests that can fail (3.7d), test
+3. **Proof:** spec coverage (Step 2), flows still working (3.2b), tests that can fail (3.7d), test
    speed (3.2), lint and coverage (3.5, 3.6), design since the pin (3.7c). One line each, in
    plain numbers.
 4. **Problems found:** this phase's `.planning/REVIEW.md` counts by

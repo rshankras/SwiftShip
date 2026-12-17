@@ -162,7 +162,9 @@ command — follow that command's logic exactly.
    spawn (degraded environment), verify inline and record
    `verifier: inline (degraded)` in VERIFICATION.md.
    Unattended rules: attempt the run-and-screenshot handoff (RUN-AND-SHOT)
-   for UI checks so rendered frames replace human eyes where possible; UAT
+   for UI checks so rendered frames replace human eyes where possible. Run the
+   flow tests from every phase so far (verify 3.2b): a flow that fails twice
+   is a FAIL and stops the run, even when an earlier phase built it. UAT
    checks that genuinely need a human are recorded in VERIFICATION.md as
    `NOT RUN (unattended)` — never marked passed. Every automated check must
    PASS: a FAIL stops the run per the Safety Model; a PARTIAL whose only gaps
