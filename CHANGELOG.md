@@ -391,6 +391,8 @@ commands, or moved skill-reference paths.
 
 ### Fixed
 
+- **`expect-red.sh` no longer accepts a run where no test ran (#142).** A missing simulator, a hung runner or a broken package counted as RED ("proven"), a mistyped Swift Testing name could count as GREEN, and real Swift Testing results could be rejected because Xcode also prints "Executed 0 tests". RED now needs a test that failed or crashed, GREEN one that passed; anything else is SETUP with the likely reason. Tested against output from real Xcode 27.3 runs.
+- **`test-times.sh` counts Xcode's parallel test runs (#142)**, which it used to record as 0 tests.
 - **`map`'s design-debt measure skipped files in folders with spaces.** It
   split paths on spaces, and missed test folders like `App Tests/`.
   ChantFlow's score was 53%; it is 28% with its `ChantFlow Watch App/`

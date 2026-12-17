@@ -438,7 +438,7 @@ matter what. So prove each criterion test can fail:
    | `RED` (exit 0) | the tests fail without the code | proven |
    | `NO-BUILD` (exit 3) | the tests need the new code to even compile (a brand-new type) | proven |
    | `GREEN` (exit 1) | the tests pass **without** the code: they check nothing | send back to the agent once, with the criterion, to rewrite them; still green → FAIL the task |
-   | `SETUP` (exit 2) | wrong test names, or no tests ran | fix the command and rerun; if it still can't run, record `not proven` with the reason (not a failure) |
+   | `SETUP` (exit 2) | no test gave a result: wrong test names (Swift Testing names end in `()`), no simulator, or the build broke for another reason. The line says which | fix the cause and rerun; never count it as red; if it still can't run, record `not proven` with the reason (not a failure) |
 
    If the script is missing, SwiftShip is out of date: tell the user to
    update it (`claude plugin update apple@indie-apple-stack`, or `git pull`

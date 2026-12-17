@@ -312,7 +312,8 @@ of `not proven` is listed with its reason.
      task: "Add a test that fails when [the break you planted]".
    - `NO-BUILD`: the break didn't compile, which proves nothing. Choose a
      different break (at most 2 tries), else record `not run`.
-   - `SETUP`: fix the command or text and rerun; else record `not run`.
+   - `SETUP`: no test gave a result, so it proves nothing. Fix the cause the
+     line names and rerun; else record `not run`.
 4. Afterwards confirm `git status --porcelain` shows nothing new. A planted
    bug must never be left behind.
 
